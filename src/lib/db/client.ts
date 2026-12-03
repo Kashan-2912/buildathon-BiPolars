@@ -167,6 +167,12 @@ export async function getDb(): Promise<DbClient> {
     return client;
   }
 
+  // Google Cloud (Cloud Run + Cloud SQL Postgres)
+  if (process.env.DATABASE_URL) {
+    const { getPgDb } = await import("./pg-client");
+    return getPgDb(process.env.DATABASE_URL);
+  }
+
   if (localDbSingleton) {
     return localDbSingleton;
   }

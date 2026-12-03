@@ -29,10 +29,7 @@ export async function GET(_req: NextRequest) {
       effective_mode: process.env.GEMINI_API_KEY && agentMode === "llm" ? "llm" : "deterministic",
     },
     earth_engine: {
-      configured: Boolean(
-        process.env.EE_PROJECT &&
-          (process.env.GEE_ACCESS_TOKEN || process.env.GEE_SERVICE_ACCOUNT_JSON)
-      ),
+      configured: Boolean(process.env.EE_SERVICE_URL),
       cached_plots: cacheCount?.count ?? 0,
       demo_mode: demoMode,
     },

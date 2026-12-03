@@ -1,0 +1,12 @@
+# Builds both container images (web + ee-service) in one Cloud Build run.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMG}/web:${_TAG}", "-f", "Dockerfile", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMG}/ee-service:${_TAG}", "-f", "ee-service/Dockerfile", "."]
+images:
+  - "${_IMG}/web:${_TAG}"
+  - "${_IMG}/ee-service:${_TAG}"
+options:
+  machineType: E2_HIGHCPU_8
+timeout: 1800s

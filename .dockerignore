@@ -1,0 +1,12 @@
+node_modules
+.next
+.open-next
+.wrangler
+.local
+.git
+.env*
+!.env.example
+ee-service/.venv
+**/__pycache__
+**/key.json
+*.json.key
