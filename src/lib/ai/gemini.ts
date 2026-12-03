@@ -24,6 +24,33 @@ export const INJECTION_PATTERNS = [
   /close\s+claim/i,
 ];
 
+const MONTHS: Array<[RegExp, number]> = [
+  [/^(jan(uary)?|جنوری)$/i, 1], [/^(feb(ruary)?|فروری)$/i, 2], [/^(mar(ch)?|مارچ)$/i, 3],
+  [/^(apr(il)?|اپریل)$/i, 4], [/^(may|mai|مئی)$/i, 5], [/^(jun(e)?|جون)$/i, 6],
+  [/^(jul(y)?|جولائی)$/i, 7], [/^(aug(ust)?|agast|اگست)$/i, 8],
+  [/^(sep(t(ember)?)?|ستمبر)$/i, 9], [/^(oct(ober)?|اکتوبر)$/i, 10],
+  [/^(nov(ember)?|نومبر)$/i, 11], [/^(dec(ember)?|دسمبر)$/i, 12],
+];
+
+/** "20 August 2025", "20 aug, 2025", "August 20 2025", "20 اگست 2025" -> 2025-08-20 (year required). */
+export function parseNamedMonthDate(text: string): string | null {
+  const word = "([A-Za-z]+|[\\u0600-\\u06FF]+)";
+  const patterns = [
+    new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${word},?\\s+(20\\d{2})\\b`, "u"),
+    new RegExp(`${word}\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})\\b`, "u"),
+  ];
+  for (const [i, rx] of patterns.entries()) {
+    const m = text.match(rx);
+    if (!m) continue;
+    const [day, monthWord, year] = i === 0 ? [m[1], m[2], m[3]] : [m[2], m[1], m[3]];
+    const month = MONTHS.find(([r]) => r.test(monthWord))?.[1];
+    const d = Number(day);
+    if (!month || d < 1 || d > 31) continue;
+    return `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  return null;
+}
+
 export function detectInjectionAttempt(text: string): boolean {
   return INJECTION_PATTERNS.some((rx) => rx.test(text));
 }
@@ -86,8 +113,11 @@ export function deterministicExtractIntake(
       const dd = dmyMatch[1].padStart(2, "0");
       const mm = dmyMatch[2].padStart(2, "0");
       lossDate = `${dmyMatch[3]}-${mm}-${dd}`;
-    } else if (/18\s*(aug|august|اگست)/i.test(trimmed)) {
-      lossDate = "2025-08-18";
+    } else {
+      lossDate = parseNamedMonthDate(trimmed);
+      if (!lossDate && /18\s*(aug|august|اگست)/i.test(trimmed)) {
+        lossDate = "2025-08-18";
+      }
     }
   }
 
