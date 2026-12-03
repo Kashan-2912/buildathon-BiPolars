@@ -244,8 +244,10 @@ def run_cultivation_series(coords: List[List[Tuple[float, float]]], loss: date) 
 
     def per_image(img):
         # Average in linear power, then back to dB (averaging dB directly biases low).
-        linear = ee.Image(10).pow(img.divide(10))
-        mean = linear.reduceRegion(ee.Reducer.mean(), aoi, 10, maxPixels=1e8).get("VH")
+        # ee.Image(10).pow(...) inherits band name "constant" from the LHS, so rename back to "VH".
+        linear = ee.Image(10).pow(img.divide(10)).rename("VH")
+        stats = linear.reduceRegion(ee.Reducer.mean(), aoi, 10, maxPixels=1e8)
+        mean = ee.Algorithms.If(stats.contains("VH"), stats.get("VH"), None)
         return ee.Feature(None, {
             "d": img.date().format("YYYY-MM-dd"),
             "db": ee.Algorithms.If(mean, ee.Number(mean).log10().multiply(10), None),
