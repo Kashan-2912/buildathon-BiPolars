@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f8fafc;
+  --fg-primary: #0f172a;
+  --accent-blue: #0072b2;
+  --accent-teal: #009e73;
+  --accent-amber: #e69f00;
+  --accent-vermilion: #d55e00;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+.font-urdu {
+  font-family: var(--font-urdu), "Noto Naskh Arabic", Tahoma, sans-serif;
+  line-height: 1.85;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
