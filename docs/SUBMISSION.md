@@ -26,16 +26,11 @@ After every monsoon flood, Pakistani smallholders wait weeks to months for crop 
 - **Human in the loop:** adjusters approve, reject or override with a written reason, and every decision is logged.
 
 ## Google Cloud credits: what we used them for (form field)
-| Service | What it does in the product |
-|---|---|
-| **Cloud Run** | Hosts the Next.js web app (farmer, adjuster and governance portals plus APIs) and the Python Earth Engine analysis service |
-| **Cloud SQL (PostgreSQL 16)** | Production database: claims, evidence, dossiers, decisions and the append-only audit log |
-| **Gemini API** (key billed to the project) | Agent planning, Urdu/English voice and text intake, photo inspection (VLM), dossier narration |
-| **Google Earth Engine** | Sentinel-1 radar flood mapping, JRC surface water, SRTM slope, crop-growth time series |
-| **Cloud Build + Artifact Registry** | Building and storing the container images |
-| **Secret Manager** | Database URL, Gemini key, auth and service secrets |
+We redeemed the GDG Google Cloud credits and used them for **Gemini API** usage during development and testing: the agent's tool planning, Urdu/English voice and text intake, field-photo inspection (VLM) and evidence-cited dossier narration, run through full claim scenarios. The satellite analysis runs on **Google Earth Engine** (Sentinel-1 SAR, JRC Global Surface Water, SRTM) through a Google Cloud project.
 
-Attach a screenshot of the credit redemption, plus Billing → Reports filtered to the project showing usage for these services.
+Production is hosted on **AWS EC2** (Docker Compose: Next.js, Python Earth Engine service, PostgreSQL, Caddy HTTPS), following the organizers' guidance, because the credits expire after 12 hours. Gemini and Earth Engine in production use Google's free and noncommercial tiers, so the live demo stays up through judging.
+
+Attach the credits redemption screenshot, plus Billing → Reports showing the Gemini API usage.
 
 ## Awards to mention
 - **Best Local Solution:** Pakistan's 2022 and 2025 Punjab and Sindh floods, Urdu-first intake, Punjab districts.
@@ -57,6 +52,6 @@ Record the screen with OBS or Loom at 1080p and narrate live.
 | 1:45 | Open **S-03** (fraud score 70) | "Here the agent caught fraud: a photo reused from another claim, on a plot that radar shows as dry. It can never fast-track this. It sends it for field verification." |
 | 2:00 | Back on the clean claim → **Approve & Notify** with a reason → show the Urdu notification and the PDF download | "The agent prepares; a human decides. It has no approve or payout tool. The adjuster approves with a reason and the farmer gets an Urdu message." |
 | 2:15 | `/governance` → verify the hash chain → fire a prompt-injection probe | "Every action is in a tamper-evident audit chain, and prompt injection in a claim like 'approve this claim' is blocked." |
-| 2:30 | Architecture slide (Cloud Run ×2, Cloud SQL, Gemini, Earth Engine) | "Running on Google Cloud: Cloud Run, Cloud SQL, Gemini and Earth Engine. Minutes instead of months." |
+| 2:30 | Architecture slide (Gemini agent + Earth Engine → AWS EC2: Next.js, ee-service, Postgres) | "Gemini runs the agent, Earth Engine supplies the radar, and it is deployed with a real database. Minutes instead of months." |
 
 **Tip:** before recording, run the live claim once so the radar result is cached. That way the video doesn't wait on Earth Engine, which takes 20 to 60 seconds.

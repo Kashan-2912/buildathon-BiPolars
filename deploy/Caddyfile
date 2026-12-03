@@ -1,0 +1,5 @@
+# Automatic HTTPS (Let's Encrypt). DOMAIN can be a real domain or <ip-with-dashes>.sslip.io
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:8080
+}

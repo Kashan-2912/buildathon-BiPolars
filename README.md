@@ -28,12 +28,13 @@ npm run dev                  # Start Next.js at http://localhost:3000
 - **Adjuster:** `adjuster@floodclaim.pk` / `adjuster123` (1-click demo login button included)
 - **Admin:** `admin@floodclaim.pk` / `admin123` (unlocks Stop Switch, Demo/Agent Mode toggles, and Reseed)
 
-## Google Cloud Deployment (primary)
-Cloud Run (web + `ee-service`) + Cloud SQL Postgres + Secret Manager + Gemini + Earth Engine. Step-by-step: [`docs/DEPLOY_GUIDE.md`](docs/DEPLOY_GUIDE.md).
+## Production Deployment (AWS EC2 + Docker Compose)
+Next.js web + Python Earth Engine service + PostgreSQL + Caddy (auto HTTPS) on one EC2 instance. Step-by-step: [`docs/DEPLOY_GUIDE.md`](docs/DEPLOY_GUIDE.md).
 ```bash
-./deploy/setup-project.sh                 # project + credits billing + APIs
-PROJECT_ID=<id> ./deploy/deploy.sh        # everything else
+bash deploy/google-free-setup.sh      # in Cloud Shell: Earth Engine project + service-account key
+./deploy/ec2-setup.sh                 # on the EC2 instance: Docker, .env, docker compose up
 ```
+A Google Cloud Run variant is in `deploy/deploy.sh`.
 
 ## Cloudflare Workers Deployment (alternative)
 

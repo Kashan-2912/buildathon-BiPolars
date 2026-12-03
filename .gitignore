@@ -16,3 +16,6 @@ ee-service/.venv/
 ee-service/key.json
 __pycache__/
 .pytest_cache/
+
+# deploy secrets
+secrets/

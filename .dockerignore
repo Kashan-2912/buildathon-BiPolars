@@ -10,3 +10,4 @@ ee-service/.venv
 **/__pycache__
 **/key.json
 *.json.key
+secrets
