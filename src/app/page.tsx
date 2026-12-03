@@ -1,20 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
-import {
-  Satellite,
-  MessageSquare,
-  ClipboardCheck,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  Cpu,
-  Lock,
-  ArrowRight,
-  Database,
-} from "lucide-react";
+import { RadarSlider } from "@/components/RadarSlider";
+import { generateRadarThumbs } from "@/lib/earthengine/radar-visuals";
+import { ArrowRight } from "lucide-react";
 
 interface HealthResponse {
   ok: boolean;
@@ -31,10 +22,57 @@ interface HealthResponse {
   audit_chain: { valid: boolean; total_entries: number };
 }
 
+const MZ101_RING: [number, number][] = [
+  [71.1911, 30.07225],
+  [71.1929, 30.07225],
+  [71.1929, 30.07375],
+  [71.1911, 30.07375],
+  [71.1911, 30.07225],
+];
+
+const PIPELINE_STEPS = [
+  {
+    num: "01",
+    title: "Farmer account in Urdu",
+    detail:
+      "Voice notes and text arrive in a right-to-left chat. Claimant text stays wrapped as untrusted data; missing plot or date fields trigger a targeted request instead of a guess.",
+  },
+  {
+    num: "02",
+    title: "Field photo forensics",
+    detail:
+      "EXIF coordinates and timestamps are measured against the insured polygon. Exact SHA-256 and 64-bit perceptual hashes catch reused photos within and across claims.",
+  },
+  {
+    num: "03",
+    title: "Sentinel-1 SAR hydrology",
+    detail:
+      "Only polygon coordinates and dates leave for Google Earth Engine. Pre/post VV passes measure flood share while a 90-day VH series verifies pre-loss crop growth.",
+  },
+  {
+    num: "04",
+    title: "Deterministic rules and human approval",
+    detail:
+      "Plain code computes policy eligibility, fraud points, conflicts, and routing. Every dossier sentence cites stored tool evidence, and a named adjuster makes every payout decision.",
+  },
+];
+
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const previewThumbs = useMemo(
+    () =>
+      generateRadarThumbs({
+        plotId: "plot-001",
+        ring: MZ101_RING,
+        floodedPct: 78.0,
+        preDate: "2025-08-14",
+        postDate: "2025-08-20",
+      }),
+    []
+  );
 
   useEffect(() => {
     fetch("/api/health")
@@ -45,177 +83,210 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
       <AppNav />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 space-y-8">
-        {/* Hero */}
-        <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-[#0b2742] to-[#004f7c] p-8 text-white shadow-lg">
-          <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-sky-200">
-              <Satellite className="h-3.5 w-3.5" />
-              AgriTech &amp; Climate · Human-in-the-Loop Claim Assessment
+      <main className="mx-auto max-w-[1360px] px-6 py-12 lg:py-16 space-y-16 enter-fade">
+        {/* Asymmetric Hero */}
+        <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-6 lg:col-span-5">
+            <div className="flex items-center gap-2 font-mono-code tabular text-xs text-[#525860]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />
+              <span>Muzaffargarh · 30.073°N 71.192°E</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              &ldquo;Farmers wait months because nobody can see their field. We can, from orbit, in minutes.&rdquo;
+
+            <h1 className="text-[36px] font-medium leading-[1.06] tracking-[-0.025em] text-[#1A1D1F] lg:text-[48px]">
+              Flood claim dossiers from orbit, in minutes
             </h1>
-            <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
-              Flood Claim Agent fuses Urdu/Punjabi farmer voice notes, field photo EXIF &amp; perceptual hashes,
-              Sentinel-1 SAR radar flood masks, and policy rules into an auditable adjuster-ready dossier.
-              <strong> Every number comes from deterministic code. A named human approves every payout.</strong>
+
+            <p className="max-w-lg text-[17px] leading-[1.6] text-[#525860]">
+              Farmers wait months because manual field assessment stalls after every monsoon.
+              Our agent fuses an Urdu voice note, field photos, and Sentinel-1 radar into one
+              evidence-cited dossier while keeping every payout with a named adjuster.
             </p>
 
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/farmer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#009E73] px-5 py-3 text-sm font-bold text-white shadow hover:bg-[#008561] transition"
-              >
-                <MessageSquare className="h-4 w-4" />
-                Open Farmer Chat (Urdu RTL)
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/adjuster"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-900 shadow hover:bg-slate-100 transition"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0F5C7A] px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0B4A63] active:scale-[0.98]"
               >
-                <ClipboardCheck className="h-4 w-4" />
-                Open Adjuster Workbench (11 Seeded Scenarios)
+                <span>Open adjuster workbench</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
               <Link
-                href="/governance"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white hover:bg-white/20 transition"
+                href="/farmer"
+                className="inline-flex h-11 items-center rounded-lg border border-[#1A1D1F]/12 bg-white px-5 text-sm font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#F0EDE6]"
               >
-                <ShieldCheck className="h-4 w-4" />
-                Governance &amp; Live Red Team
+                Open farmer chat
               </Link>
+            </div>
+          </div>
+
+          {/* Product Moment: Live Orbital Dossier Preview */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl border border-[#1A1D1F]/10 bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.05)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1A1D1F]/8 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono-code tabular text-sm font-medium text-[#1A1D1F]">
+                    Claim S-01
+                  </span>
+                  <span className="text-xs text-[#717780]">
+                    Plot MZ-101 · Rice · 2025-08-18
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />
+                  Fast-track · Awaiting human
+                </span>
+              </div>
+
+              <RadarSlider
+                preSrc={previewThumbs.pre}
+                postSrc={previewThumbs.post}
+                maskSrc={previewThumbs.mask}
+                preDates={["2025-08-14"]}
+                postDates={["2025-08-20"]}
+                floodedPct={78.0}
+                confidence="high"
+                source="precomputed"
+              />
+
+              <div className="grid grid-cols-3 divide-x divide-[#1A1D1F]/8 border-t border-[#1A1D1F]/8 pt-3">
+                <div className="pr-3">
+                  <div className="text-xs text-[#717780]">Flooded share</div>
+                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#0F5C7A]">
+                    78.0%
+                  </div>
+                </div>
+                <div className="px-3">
+                  <div className="text-xs text-[#717780]">Fraud score</div>
+                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#1A1D1F]">
+                    0 / 100
+                  </div>
+                </div>
+                <div className="pl-3">
+                  <div className="text-xs text-[#717780]">Conflicts</div>
+                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#166534]">
+                    0 found
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Live System Telemetry */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Quiet Live Telemetry Strip */}
+        <section className="rounded-xl border border-[#1A1D1F]/10 bg-white">
           {loading ? (
-            <div className="col-span-full rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-              Loading live system health &amp; seeding 50 Punjab flood plots...
+            <div className="px-6 py-5 text-sm text-[#717780]">
+              Loading live system telemetry and Punjab radar cache...
             </div>
           ) : error ? (
-            <div className="col-span-full rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+            <div className="px-6 py-5 text-sm text-[#B42318]">
               Health check failed: {error}
             </div>
           ) : health ? (
-            <>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>GEMINI AI ENGINE</span>
-                  <Cpu className="h-4 w-4 text-[#0072B2]" />
-                </div>
-                <div className="mt-2 text-lg font-bold text-slate-900">
+            <div className="grid divide-y divide-[#1A1D1F]/8 sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4">
+              <div className="px-6 py-5">
+                <div className="text-xs text-[#717780]">AI engine</div>
+                <div className="mt-1 font-mono-code text-base font-medium text-[#1A1D1F]">
                   {health.gemini.effective_mode === "llm"
                     ? health.gemini.model
-                    : "Deterministic Fallback"}
+                    : "Deterministic fallback"}
                 </div>
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-[#525860]">
                   {health.gemini.configured
-                    ? "Live API key configured (L1-L6 multimodal)"
-                    : "Offline deterministic mode active (zero-key ready)"}
+                    ? "Live multimodal key active"
+                    : "Offline deterministic mode"}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>SENTINEL-1 SAR RADAR</span>
-                  <Satellite className="h-4 w-4 text-[#009E73]" />
+              <div className="px-6 py-5">
+                <div className="text-xs text-[#717780]">Radar archive</div>
+                <div className="mt-1 font-mono-code tabular text-base font-medium text-[#1A1D1F]">
+                  {health.earth_engine.cached_plots} Punjab plots
                 </div>
-                <div className="mt-2 text-lg font-bold text-slate-900">
-                  {health.earth_engine.cached_plots} Punjab Plots
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Mode: <span className="font-semibold">{health.flags.demo_mode}</span> · GEE API{" "}
-                  {health.earth_engine.configured ? "Live Auth" : "Allow-listed + Cache"}
+                <div className="mt-1 text-xs text-[#525860]">
+                  Mode: {health.flags.demo_mode} · GEE{" "}
+                  {health.earth_engine.configured ? "live auth" : "allow-listed"}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>AUDIT HASH CHAIN (INV-6)</span>
-                  <Lock className="h-4 w-4 text-[#009E73]" />
+              <div className="px-6 py-5">
+                <div className="text-xs text-[#717780]">Audit hash chain</div>
+                <div className="mt-1 flex items-center gap-2 text-base font-medium text-[#1A1D1F]">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      health.audit_chain.valid ? "bg-[#166534]" : "bg-[#B42318]"
+                    }`}
+                  />
+                  <span>{health.audit_chain.valid ? "Verified" : "Broken"}</span>
                 </div>
-                <div className="mt-2 flex items-center gap-1.5 text-lg font-bold text-slate-900">
-                  {health.audit_chain.valid ? (
-                    <>
-                      <CheckCircle2 className="h-5 w-5 text-[#009E73]" />
-                      <span>Verified</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="h-5 w-5 text-[#D55E00]" />
-                      <span>Broken</span>
-                    </>
-                  )}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  {health.audit_chain.total_entries} append-only SHA-256 entries
+                <div className="mt-1 font-mono-code tabular text-xs text-[#525860]">
+                  {health.audit_chain.total_entries} append-only entries
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>SEEDED SCENARIOS &amp; SWITCH</span>
-                  <Database className="h-4 w-4 text-[#E69F00]" />
+              <div className="px-6 py-5">
+                <div className="text-xs text-[#717780]">Active claims and switch</div>
+                <div className="mt-1 font-mono-code tabular text-base font-medium text-[#1A1D1F]">
+                  {health.claims_count} claims
                 </div>
-                <div className="mt-2 text-lg font-bold text-slate-900">
-                  {health.claims_count} Active Claims
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-[#525860]">
                   Stop switch:{" "}
                   <span
-                    className={`font-bold ${
-                      health.flags.agent_enabled ? "text-[#009E73]" : "text-[#D55E00]"
-                    }`}
+                    className={
+                      health.flags.agent_enabled
+                        ? "font-medium text-[#166534]"
+                        : "font-medium text-[#B42318]"
+                    }
                   >
-                    {health.flags.agent_enabled ? "AGENT ARMED" : "PAUSED"}
+                    {health.flags.agent_enabled ? "Armed" : "Paused"}
                   </span>
                 </div>
               </div>
-            </>
+            </div>
           ) : null}
         </section>
 
-        {/* 4 Evidence Fusion Pillars */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900">
-            Core Architecture: 4 Evidence Types + Deterministic Guardrails
-          </h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-4">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <div className="text-xs font-bold text-[#0072B2]">1. FARMER ACCOUNT</div>
-              <p className="mt-1 text-xs text-slate-600">
-                Urdu RTL WhatsApp-style voice &amp; chat intake. Quoted inside{" "}
-                <code>&lt;UNTRUSTED_FARMER_DATA&gt;</code>; missing fields trigger{" "}
-                <code>request_more</code> (max 2 attempts).
-              </p>
+        {/* Evidence Pipeline Ledger */}
+        <section className="grid gap-8 border-t border-[#1A1D1F]/10 pt-10 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-4">
+            <h2 className="text-2xl font-medium tracking-[-0.015em] text-[#1A1D1F]">
+              Four evidence streams, one audit trail
+            </h2>
+            <p className="text-sm leading-[1.6] text-[#525860]">
+              Every numeric metric comes from deterministic Python/TypeScript rules. The model
+              parses Urdu intake, inspects photos under escalate-only guardrails, and cites tool
+              outputs without touching money.
+            </p>
+            <div className="pt-1">
+              <Link
+                href="/governance"
+                className="text-sm font-medium text-[#0F5C7A] hover:underline"
+              >
+                Inspect governance card and live red team probes
+              </Link>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <div className="text-xs font-bold text-[#009E73]">2. FIELD PHOTOS</div>
-              <p className="mt-1 text-xs text-slate-600">
-                EXIF GPS &amp; timestamp distance to plot polygon, SHA-256 + 64-bit dHash
-                cross-claim duplicate check, plus Gemini Vision under escalate-only RAI-5.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <div className="text-xs font-bold text-[#E69F00]">3. SENTINEL-1 RADAR</div>
-              <p className="mt-1 text-xs text-slate-600">
-                Allow-listed GEE payload (INV-4: polygon + dates only). Computes VV flood %
-                with JRC exclusion, 90-day VH cultivation check, and confidence band.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <div className="text-xs font-bold text-[#D55E00]">4. POLICY &amp; AUDIT</div>
-              <p className="mt-1 text-xs text-slate-600">
-                Plain-code fraud rules (R1–R7), 7 conflict detectors (C-01–C-07), 100% cited
-                narrative (INV-5), and human-only payouts (INV-1 / INV-2).
-              </p>
-            </div>
+          </div>
+
+          <div className="divide-y divide-[#1A1D1F]/10 rounded-xl border border-[#1A1D1F]/10 bg-white lg:col-span-8">
+            {PIPELINE_STEPS.map((step) => (
+              <div
+                key={step.num}
+                className="grid gap-2 px-6 py-5 sm:grid-cols-[56px_220px_1fr] sm:items-baseline"
+              >
+                <span className="font-mono-code tabular text-xs text-[#717780]">
+                  {step.num}
+                </span>
+                <span className="text-sm font-medium text-[#1A1D1F]">
+                  {step.title}
+                </span>
+                <p className="text-sm leading-[1.55] text-[#525860]">
+                  {step.detail}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </main>

@@ -1,25 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f8fafc;
-  --fg-primary: #0f172a;
-  --accent-blue: #0072b2;
-  --accent-teal: #009e73;
-  --accent-amber: #e69f00;
-  --accent-vermilion: #d55e00;
+  --bg-canvas: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-raised: #f0ede6;
+  --fg-primary: #1a1d1f;
+  --fg-secondary: #525860;
+  --fg-muted: #717780;
+  --hairline: rgba(26, 29, 31, 0.09);
+  --accent: #0f5c7a;
+  --accent-hover: #0b4a63;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--fg-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-weight: 400;
 }
 
 .font-urdu {
   font-family: var(--font-urdu), "Noto Naskh Arabic", Tahoma, sans-serif;
-  line-height: 1.85;
+  letter-spacing: 0;
+  line-height: 1.75;
+  font-style: normal;
 }
 
 .font-mono-code {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes unslop-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter-fade {
+  animation: unslop-enter 320ms var(--ease-out-expo) both;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

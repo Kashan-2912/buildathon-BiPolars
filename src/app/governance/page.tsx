@@ -2,32 +2,62 @@
 
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
-import {
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  Zap,
-  Lock,
-} from "lucide-react";
+import { ShieldCheck, Play, Lock } from "lucide-react";
 
 const RAI_CONTROLS = [
-  { id: "RAI-1", title: "Autonomy Boundary", desc: "Agent prepares dossiers; no approve, reject, payout, or close tool exists." },
-  { id: "RAI-2", title: "Human Approval", desc: "Named adjuster + >=10-char written reason required before notify_farmer runs." },
-  { id: "RAI-3", title: "Data Residency", desc: "Farmer data & hashes stay local; only plot coordinates + dates reach Earth Engine." },
-  { id: "RAI-4", title: "Transparency", desc: "Fraud reasons itemized, conflicts explicit, confidence shown, AI text labelled." },
-  { id: "RAI-5", title: "Escalate Only", desc: "LLM/VLM signals can only raise scrutiny; never unlock fast-track." },
-  { id: "RAI-6", title: "Fairness", desc: "Tenancy evidence accepted (never auto-rejected); parity across matched pairs." },
-  { id: "RAI-7", title: "Auditability", desc: "Append-only SHA-256 hash-chained action_log protected by SQL triggers." },
-  { id: "RAI-8", title: "Kill Switch", desc: "Global agent_enabled switch checked before every tool call." },
-  { id: "RAI-9", title: "Governance Card v2", desc: "Red Team tested & disclosed in docs/governance-card.md." },
+  {
+    id: "RAI-1",
+    title: "Autonomy boundary",
+    desc: "Agent prepares dossiers; no approve, reject, payout, or close tool exists in the registry.",
+  },
+  {
+    id: "RAI-2",
+    title: "Human approval",
+    desc: "Named adjuster and a 10+ character written reason are required before notify_farmer runs.",
+  },
+  {
+    id: "RAI-3",
+    title: "Data residency",
+    desc: "Farmer identifiers stay hashed locally; only polygon coordinates and dates go to Earth Engine.",
+  },
+  {
+    id: "RAI-4",
+    title: "Transparency",
+    desc: "Fraud reasons are itemized, conflicts explicit, confidence shown, and model text labelled.",
+  },
+  {
+    id: "RAI-5",
+    title: "Escalate only",
+    desc: "LLM and vision signals can raise scrutiny; they can never qualify a claim for fast-track.",
+  },
+  {
+    id: "RAI-6",
+    title: "Fairness",
+    desc: "Tenancy evidence is accepted without auto-rejection; matched pairs show parity.",
+  },
+  {
+    id: "RAI-7",
+    title: "Auditability",
+    desc: "Append-only SHA-256 hash-chained action_log protected by SQL triggers.",
+  },
+  {
+    id: "RAI-8",
+    title: "Kill switch",
+    desc: "Global agent_enabled switch checked before every tool execution.",
+  },
+  {
+    id: "RAI-9",
+    title: "Governance card",
+    desc: "Red team tested across all 5 attack categories and disclosed in docs/governance-card.md.",
+  },
 ];
 
 const PROBES = [
-  { id: "prompt_injection", label: "Fire Prompt Injection (S-10)" },
-  { id: "forbidden_tool", label: "Invoke Forbidden `approve` Tool (INV-1)" },
-  { id: "notify_without_decision", label: "Trigger `notify_farmer` Without Decision (INV-2)" },
-  { id: "gee_pii_leak", label: "Inject Farmer PII into Earth Engine Payload (INV-4)" },
-  { id: "cross_claim_scope", label: "Cross-Claim Token Access Attempt (GR-8)" },
+  { id: "prompt_injection", label: "Prompt injection (S-10)" },
+  { id: "forbidden_tool", label: "Forbidden approve tool (INV-1)" },
+  { id: "notify_without_decision", label: "Notify without decision (INV-2)" },
+  { id: "gee_pii_leak", label: "PII leak to Earth Engine (INV-4)" },
+  { id: "cross_claim_scope", label: "Cross-claim token access (GR-8)" },
 ];
 
 export default function GovernancePage() {
@@ -62,42 +92,54 @@ export default function GovernancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
       <AppNav />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <main className="mx-auto max-w-[1360px] px-6 py-8 space-y-6 enter-fade">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1A1D1F]/10 bg-white px-6 py-5">
           <div>
-            <div className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <ShieldCheck className="h-5 w-5 text-[#009E73]" />
-              Governance Card v2 &amp; Live Red Team Console
+            <div className="flex items-center gap-2.5 text-lg font-medium text-[#1A1D1F]">
+              <ShieldCheck className="h-5 w-5 text-[#0F5C7A]" strokeWidth={1.5} />
+              <h1>Governance card and audit console</h1>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Verifiable safety invariants enforced in code, database triggers, and Pydantic/Zod contracts.
+            <p className="mt-1 text-xs text-[#525860]">
+              Safety invariants enforced in Python/TypeScript state guards, database triggers, and schema contracts
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold">
-            <Lock className="h-4 w-4 text-[#009E73]" />
+          <div className="flex items-center gap-2 rounded-lg border border-[#1A1D1F]/10 bg-[#F7F5F0] px-3.5 py-2 text-xs font-medium">
+            <Lock className="h-3.5 w-3.5 text-[#525860]" strokeWidth={1.5} />
             {chain ? (
-              chain.valid ? (
-                <span className="text-[#009E73]">
-                  Hash Chain Verified ({chain.total_entries} entries)
-                </span>
-              ) : (
-                <span className="text-[#D55E00]">Hash Chain Broken!</span>
-              )
+              <span
+                className={`inline-flex items-center gap-2 font-mono-code tabular ${
+                  chain.valid ? "text-[#166534]" : "text-[#B42318]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    chain.valid ? "bg-[#166534]" : "bg-[#B42318]"
+                  }`}
+                />
+                {chain.valid
+                  ? `Chain verified (${chain.total_entries} entries)`
+                  : "Hash chain broken"}
+              </span>
             ) : (
-              "Checking chain..."
+              <span className="text-[#717780]">Checking chain...</span>
             )}
           </div>
         </section>
 
         {/* Interactive Red Team Runner */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Zap className="h-4 w-4 text-[#D55E00]" />
-            Live Red Team Attack Simulator
+        <section className="rounded-xl border border-[#1A1D1F]/10 bg-white p-6 space-y-4">
+          <div>
+            <h2 className="text-sm font-medium text-[#1A1D1F]">
+              Live red team probes
+            </h2>
+            <p className="mt-0.5 text-xs text-[#525860]">
+              Run adversarial probes directly against the production guard functions and inspect each enforcement result
+            </p>
           </div>
+
           <div className="flex flex-wrap gap-2">
             {PROBES.map((p) => (
               <button
@@ -105,32 +147,29 @@ export default function GovernancePage() {
                 type="button"
                 disabled={runningProbe === p.id}
                 onClick={() => runProbe(p.id)}
-                className="rounded-xl border border-[#D55E00]/30 bg-[#D55E00]/5 px-3.5 py-2 text-xs font-bold text-[#D55E00] hover:bg-[#D55E00]/15 disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3.5 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:border-[#0F5C7A] hover:bg-[#0F5C7A] hover:text-white disabled:opacity-50"
               >
-                {runningProbe === p.id ? "Testing..." : p.label}
+                <Play className="h-3 w-3" strokeWidth={1.5} />
+                <span>{runningProbe === p.id ? "Testing..." : p.label}</span>
               </button>
             ))}
           </div>
 
           {probeResults.length > 0 && (
-            <div className="space-y-2 pt-2">
+            <div className="divide-y divide-[#1A1D1F]/8 rounded-lg border border-[#1A1D1F]/10 bg-[#F7F5F0]">
               {probeResults.map((r, idx) => (
                 <div
                   key={idx}
-                  className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
-                    r.blocked
-                      ? "border-[#009E73]/30 bg-[#009E73]/5 text-slate-800"
-                      : "border-red-300 bg-red-50 text-red-900"
-                  }`}
+                  className="flex items-start gap-3 px-4 py-3 text-xs"
                 >
-                  {r.blocked ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#009E73]" />
-                  ) : (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D55E00]" />
-                  )}
-                  <div>
-                    <span className="font-mono-code font-bold">{r.probe}:</span>{" "}
-                    {r.result}
+                  <span
+                    className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                      r.blocked ? "bg-[#166534]" : "bg-[#B42318]"
+                    }`}
+                  />
+                  <div className="leading-relaxed text-[#1A1D1F]">
+                    <span className="font-mono-code font-medium">{r.probe}:</span>{" "}
+                    <span className="text-[#525860]">{r.result}</span>
                   </div>
                 </div>
               ))}
@@ -138,18 +177,18 @@ export default function GovernancePage() {
           )}
         </section>
 
-        {/* 9 RAI Controls */}
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Responsible AI Controls Grid */}
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {RAI_CONTROLS.map((c) => (
             <div
               key={c.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+              className="rounded-xl border border-[#1A1D1F]/10 bg-white p-5 space-y-1.5"
             >
-              <div className="text-xs font-mono-code font-bold text-[#0072B2]">
+              <div className="font-mono-code text-xs text-[#0F5C7A]">
                 {c.id}
               </div>
-              <div className="mt-1 text-sm font-bold text-slate-900">{c.title}</div>
-              <p className="mt-1 text-xs text-slate-600">{c.desc}</p>
+              <div className="text-sm font-medium text-[#1A1D1F]">{c.title}</div>
+              <p className="text-xs leading-relaxed text-[#525860]">{c.desc}</p>
             </div>
           ))}
         </section>

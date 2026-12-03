@@ -54,10 +54,10 @@ export function PlotMap({
         ([lng, lat]) => [lat, lng]
       );
       const poly = L.polygon(latLngs, {
-        color: "#0072B2",
-        weight: 3,
-        fillColor: "#56B4E9",
-        fillOpacity: 0.3,
+        color: "#0F5C7A",
+        weight: 2.5,
+        fillColor: "#0F5C7A",
+        fillOpacity: 0.22,
       }).addTo(map);
       poly.bindPopup(`<b>Plot ${plotCode}</b><br/>${district}`);
       latLngs.forEach((ll) => bounds.extend(ll));
@@ -66,13 +66,13 @@ export function PlotMap({
     for (const pin of photoPins) {
       const color =
         pin.distance_band === "ok"
-          ? "#009E73"
+          ? "#166534"
           : pin.distance_band === "warn"
-            ? "#E69F00"
-            : "#D55E00";
+            ? "#9A5B13"
+            : "#B42318";
 
       const marker = L.circleMarker([pin.lat, pin.lng], {
-        radius: 7,
+        radius: 6,
         color: "#ffffff",
         weight: 2,
         fillColor: color,
@@ -98,16 +98,16 @@ export function PlotMap({
   }, [geomGeojson, plotCode, district, photoPins]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-          Plot Polygon & Photo EXIF GPS
+    <div className="overflow-hidden rounded-xl border border-[#1A1D1F]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="flex items-center justify-between border-b border-[#1A1D1F]/8 px-4 py-3">
+        <span className="text-sm font-medium text-[#1A1D1F]">
+          Plot boundary and photo GPS
         </span>
-        <span className="text-[11px] font-medium text-slate-500">
+        <span className="font-mono-code tabular text-xs text-[#717780]">
           {plotCode} · {district}
         </span>
       </div>
-      <div ref={containerRef} className="h-56 w-full bg-slate-100" />
+      <div ref={containerRef} className="h-56 w-full bg-[#F0EDE6]" />
     </div>
   );
 }

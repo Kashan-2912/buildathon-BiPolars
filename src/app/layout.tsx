@@ -1,27 +1,33 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Noto_Sans_Arabic } from "next/font/google";
+import {
+  IBM_Plex_Mono,
+  IBM_Plex_Sans,
+  IBM_Plex_Sans_Arabic,
+} from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
 });
 
-const notoArabic = Noto_Sans_Arabic({
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600"],
   variable: "--font-urdu",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
-  title: "Flood Claim Agent — Satellite Radar & Human-in-the-Loop Crop Insurance",
+  title: "Flood Claim Agent — Orbital Flood Dossiers for Crop Insurance",
   description:
-    "Turns a farmer's Urdu voice note, field photos, and Sentinel-1 radar pass into an auditable adjuster-ready flood claim dossier in minutes.",
+    "Turns a farmer's Urdu voice note, field photos, and Sentinel-1 radar pass into an auditable flood claim dossier for human adjusters.",
 };
 
 export default function RootLayout({
@@ -32,9 +38,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${notoArabic.variable} ${jetbrainsMono.variable}`}
+      className={`${ibmPlexSans.variable} ${ibmPlexArabic.variable} ${ibmPlexMono.variable}`}
     >
-      <body className="min-h-screen antialiased bg-slate-50 text-slate-900">
+      <body className="min-h-screen antialiased bg-[#F7F5F0] text-[#1A1D1F]">
         {children}
       </body>
     </html>

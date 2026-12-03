@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Layers } from "lucide-react";
+import { Layers, MoveHorizontal } from "lucide-react";
 
 interface RadarSliderProps {
   preSrc: string;
@@ -30,13 +30,13 @@ export function RadarSlider({
   const rightImg = showMask ? maskSrc : postSrc;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-xl border border-[#1A1D1F]/10 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Sentinel-1 VV Before / After
+          <span className="text-sm font-medium text-[#1A1D1F]">
+            Sentinel-1 VV pass comparison
           </span>
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono-code text-slate-600">
+          <span className="font-mono-code tabular text-xs text-[#717780]">
             {source} · {confidence}
           </span>
         </div>
@@ -44,44 +44,41 @@ export function RadarSlider({
         <button
           type="button"
           onClick={() => setShowMask((v) => !v)}
-          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ${
             showMask
-              ? "border-[#0072B2] bg-[#0072B2]/10 text-[#0072B2]"
-              : "border-slate-200 bg-slate-50 text-slate-600"
+              ? "border-[#0F5C7A]/30 bg-[#0F5C7A]/8 text-[#0F5C7A]"
+              : "border-[#1A1D1F]/12 bg-[#F7F5F0] text-[#525860] hover:text-[#1A1D1F]"
           }`}
         >
-          <Layers className="h-3 w-3" />
-          {showMask ? "Mask Overlay ON" : "Raw Post SAR"}
+          <Layers className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <span>{showMask ? "Water mask on" : "Raw post pass"}</span>
         </button>
       </div>
 
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-slate-900 select-none">
-        {/* Base (Right / Post or Mask) */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#12161A] select-none">
         <img
           src={rightImg}
-          alt="Post-flood Sentinel-1 SAR"
+          alt="Post-flood Sentinel-1 SAR pass"
           className="h-full w-full object-cover"
         />
 
-        {/* Overlay (Left / Pre-flood) clipped by sliderPos */}
         <div
           className="absolute inset-0 overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
         >
           <img
             src={preSrc}
-            alt="Pre-flood Sentinel-1 SAR"
+            alt="Pre-flood Sentinel-1 SAR pass"
             className="h-full w-full object-cover"
           />
         </div>
 
-        {/* Vertical divider */}
         <div
-          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-amber-400 shadow-[0_0_8px_rgba(0,0,0,0.6)]"
+          className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/90"
           style={{ left: `${sliderPos}%` }}
         >
-          <div className="absolute top-1/2 -left-3 -translate-y-1/2 rounded-full border-2 border-white bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-slate-950 shadow">
-            ↔
+          <div className="absolute top-1/2 -left-3.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#1A1D1F]/15 bg-white text-[#1A1D1F] shadow-sm">
+            <MoveHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
           </div>
         </div>
 
@@ -96,12 +93,16 @@ export function RadarSlider({
         />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-        <span>Pre: {preDates.join(", ") || "N/A"}</span>
-        <span className="font-semibold text-[#0072B2]">
-          Flooded: {floodedPct.toFixed(1)}%
+      <div className="mt-3 flex items-center justify-between text-xs text-[#525860]">
+        <span className="font-mono-code tabular">
+          Pre {preDates.join(", ") || "N/A"}
         </span>
-        <span>Post: {postDates.join(", ") || "N/A"}</span>
+        <span className="font-mono-code tabular font-medium text-[#0F5C7A]">
+          {floodedPct.toFixed(1)}% flooded
+        </span>
+        <span className="font-mono-code tabular">
+          Post {postDates.join(", ") || "N/A"}
+        </span>
       </div>
     </div>
   );
