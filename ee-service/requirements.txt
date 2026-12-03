@@ -1,0 +1,6 @@
+earthengine-api>=1.4
+google-auth>=2.30
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+PyYAML>=6.0

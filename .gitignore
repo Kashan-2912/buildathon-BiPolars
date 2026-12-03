@@ -10,3 +10,9 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 *.pdf
+
+# ee-service
+ee-service/.venv/
+ee-service/key.json
+__pycache__/
+.pytest_cache/

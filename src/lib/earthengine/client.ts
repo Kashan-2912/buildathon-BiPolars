@@ -1,9 +1,11 @@
 import { THRESHOLDS } from "@/config/thresholds";
 import { DbClient } from "@/lib/db/client";
+import { serializeEarthEnginePayload } from "@/lib/earthengine/payload";
 import {
-  EarthEngineAllowListedPayload,
-  serializeEarthEnginePayload,
-} from "@/lib/earthengine/payload";
+  callEeService,
+  EeAnalyzeResponse,
+  isEeServiceConfigured,
+} from "@/lib/earthengine/service";
 import { generateRadarThumbs } from "@/lib/earthengine/radar-visuals";
 import { ConfidenceLevel } from "@/lib/schemas/envelope";
 import { CultivationCheckOutput, FloodMaskOutput } from "@/lib/schemas/tools";
@@ -51,190 +53,82 @@ function addDaysIso(isoDate: string, deltaDays: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function base64UrlEncodeBytes(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) {
-    bin += String.fromCharCode(bytes[i]);
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+type FloodParams = {
+  plot_id: string;
+  geom_geojson: { type: "Polygon"; coordinates: [number, number][][] };
+  area_ha: number;
+  loss_date: string;
+  mode: "cached" | "live";
+};
+
+function liveToFloodOutput(live: EeAnalyzeResponse, params: FloodParams): FloodMaskOutput {
+  const f = live.flood;
+  const confidence = computeFloodConfidence({
+    valid_pixel_share: f.valid_pixel_share,
+    area_ha: params.area_ha,
+    same_orbit: f.same_orbit,
+    gap_days: f.gap_days,
+  });
+  const thumbs =
+    f.thumbs ??
+    generateRadarThumbs({
+      plotId: params.plot_id,
+      ring: params.geom_geojson.coordinates[0],
+      floodedPct: f.flooded_pct,
+      preDate: f.pre.dates[0],
+      postDate: f.post.dates[0],
+    });
+  return {
+    flooded_pct: f.flooded_pct,
+    flooded_ha: f.flooded_ha,
+    valid_pixel_share: f.valid_pixel_share,
+    pre: f.pre,
+    post: f.post,
+    gap_days: f.gap_days,
+    thresholds: f.thresholds,
+    thumbs,
+    source: "live",
+    limitations: RADAR_KNOWN_LIMITATIONS,
+    confidence,
+  };
 }
 
-function pemToArrayBuffer(pem: string): ArrayBuffer {
-  const clean = pem
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-  const bin = atob(clean);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
-
-async function getGeeAccessToken(): Promise<{ token: string; project: string } | null> {
-  const project = process.env.EE_PROJECT || "";
-  if (process.env.GEE_ACCESS_TOKEN && project) {
-    return { token: process.env.GEE_ACCESS_TOKEN, project };
-  }
-
-  const saJsonRaw = process.env.GEE_SERVICE_ACCOUNT_JSON;
-  if (!saJsonRaw) return null;
-
+async function upsertLiveCache(
+  db: DbClient,
+  params: FloodParams,
+  live: EeAnalyzeResponse,
+  out: FloodMaskOutput
+): Promise<void> {
   try {
-    const sa = JSON.parse(saJsonRaw) as {
-      client_email?: string;
-      private_key?: string;
-      project_id?: string;
-    };
-    const effectiveProject = project || sa.project_id || "";
-    if (!sa.client_email || !sa.private_key || !effectiveProject) return null;
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    const header = base64UrlEncodeBytes(
-      new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT" }))
+    await db.run(
+      `INSERT INTO flood_cache (
+        id, plot_id, loss_date, pre_image_ids, post_image_ids, flooded_pct, flooded_ha,
+        valid_pixel_share, gap_days, confidence, thumbs_json, vh_series_json, source, computed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)
+      ON CONFLICT(plot_id, loss_date) DO UPDATE SET
+        pre_image_ids = excluded.pre_image_ids, post_image_ids = excluded.post_image_ids,
+        flooded_pct = excluded.flooded_pct, flooded_ha = excluded.flooded_ha,
+        valid_pixel_share = excluded.valid_pixel_share, gap_days = excluded.gap_days,
+        confidence = excluded.confidence, thumbs_json = excluded.thumbs_json,
+        vh_series_json = excluded.vh_series_json, source = 'live', computed_at = excluded.computed_at`,
+      [
+        `fc-live-${params.plot_id}-${params.loss_date}`,
+        params.plot_id,
+        params.loss_date,
+        JSON.stringify(out.pre),
+        JSON.stringify(out.post),
+        out.flooded_pct,
+        out.flooded_ha,
+        out.valid_pixel_share,
+        out.gap_days,
+        out.confidence,
+        JSON.stringify(out.thumbs),
+        JSON.stringify(live.cultivation.vh_series),
+        live.computed_at,
+      ]
     );
-    const claimSet = base64UrlEncodeBytes(
-      new TextEncoder().encode(
-        JSON.stringify({
-          iss: sa.client_email,
-          scope: "https://www.googleapis.com/auth/earthengine.readonly",
-          aud: "https://oauth2.googleapis.com/token",
-          exp: nowSec + 3600,
-          iat: nowSec,
-        })
-      )
-    );
-    const signingInput = `${header}.${claimSet}`;
-    const cryptoKey = await crypto.subtle.importKey(
-      "pkcs8",
-      pemToArrayBuffer(sa.private_key),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const sigBuf = await crypto.subtle.sign(
-      "RSASSA-PKCS1-v1_5",
-      cryptoKey,
-      new TextEncoder().encode(signingInput)
-    );
-    const jwt = `${signingInput}.${base64UrlEncodeBytes(new Uint8Array(sigBuf))}`;
-
-    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion: jwt,
-      }),
-    });
-
-    if (!tokenRes.ok) return null;
-    const tokenJson = (await tokenRes.json()) as { access_token?: string };
-    if (!tokenJson.access_token) return null;
-    return { token: tokenJson.access_token, project: effectiveProject };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Queries the real Google Earth Engine REST API v1 for Sentinel-1 GRD acquisitions
- * intersecting the allow-listed WGS84 polygon and loss date window.
- * Only `payload` (polygon_coordinates + loss_date) is ever transmitted.
- */
-async function queryLiveEarthEngine(
-  payload: EarthEngineAllowListedPayload
-): Promise<{
-  preDates: string[];
-  postDates: string[];
-  orbit: number;
-  pass: "ASCENDING" | "DESCENDING";
-} | null> {
-  const auth = await getGeeAccessToken();
-  if (!auth) return null;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    THRESHOLDS.orchestrator.ee_timeout_ms
-  );
-
-  try {
-    const preStart = addDaysIso(
-      payload.loss_date,
-      -THRESHOLDS.flood_mask.pre_window_days
-    );
-    const postEnd = addDaysIso(
-      payload.loss_date,
-      THRESHOLDS.flood_mask.post_window_days
-    );
-    const geojsonPolygon = JSON.stringify({
-      type: "Polygon",
-      coordinates: payload.polygon_coordinates,
-    });
-
-    const url = new URL(
-      `https://earthengine.googleapis.com/v1/projects/${encodeURIComponent(
-        auth.project
-      )}/assets/COPERNICUS/S1_GRD:listImages`
-    );
-    url.searchParams.set("startTime", `${preStart}T00:00:00Z`);
-    url.searchParams.set("endTime", `${postEnd}T23:59:59Z`);
-    url.searchParams.set("region", geojsonPolygon);
-    url.searchParams.set(
-      "filter",
-      'instrumentMode="IW" AND transmitterReceiverPolarisation="VV"'
-    );
-    url.searchParams.set("pageSize", "20");
-
-    const res = await fetch(url.toString(), {
-      headers: { Authorization: `Bearer ${auth.token}` },
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-
-    const json = (await res.json()) as {
-      images?: Array<{
-        startTime?: string;
-        properties?: Record<string, unknown>;
-      }>;
-    };
-    const images = json.images ?? [];
-    if (images.length === 0) return null;
-
-    const preDates: string[] = [];
-    const postDates: string[] = [];
-    let orbit = 107;
-    let pass: "ASCENDING" | "DESCENDING" = "DESCENDING";
-
-    for (const img of images) {
-      const dateStr = img.startTime?.slice(0, 10);
-      if (!dateStr) continue;
-      if (dateStr < payload.loss_date) {
-        preDates.push(dateStr);
-      } else {
-        postDates.push(dateStr);
-      }
-      if (typeof img.properties?.relativeOrbitNumber_start === "number") {
-        orbit = img.properties.relativeOrbitNumber_start;
-      }
-      if (img.properties?.orbitProperties_pass === "ASCENDING") {
-        pass = "ASCENDING";
-      }
-    }
-
-    if (preDates.length === 0 || postDates.length === 0) return null;
-    return {
-      preDates: preDates.sort().slice(-2),
-      postDates: postDates.sort().slice(0, 2),
-      orbit,
-      pass,
-    };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+  } catch (e) {
+    console.warn(`[ee-service] could not cache live result: ${(e as Error).message}`);
   }
 }
 
@@ -269,13 +163,19 @@ export async function runFloodMaskAnalysis(
     [params.plot_id, params.loss_date]
   );
 
-  // If mode is live, attempt GEE REST API v1 first; fall back seamlessly to cache if GEE unconfigured/unavailable
-  let liveMeta: Awaited<ReturnType<typeof queryLiveEarthEngine>> = null;
-  if (params.mode === "live") {
-    liveMeta = await queryLiveEarthEngine(allowListedPayload);
+  // Real Earth Engine analysis via ee-service: always in live mode, and on cache miss
+  // when the service is configured (so novel plots/dates get real numbers, not synthetic ones).
+  if (isEeServiceConfigured() && (params.mode === "live" || !cachedRow)) {
+    const live = await callEeService(allowListedPayload);
+    if (live.ok) {
+      const out = liveToFloodOutput(live.data, params);
+      await upsertLiveCache(db, params, live.data, out);
+      return out;
+    }
+    console.warn(`[ee-service] live analysis unavailable (${live.reason}): ${live.detail ?? ""}`);
   }
 
-  if (cachedRow && (!liveMeta || params.mode === "cached")) {
+  if (cachedRow) {
     const preInfo = JSON.parse(cachedRow.pre_image_ids) as {
       dates: string[];
       orbit: number | null;
@@ -318,15 +218,15 @@ export async function runFloodMaskAnalysis(
         jrc_seasonality_months: THRESHOLDS.flood_mask.jrc_seasonality_months,
       },
       thumbs,
-      source: liveMeta ? "live" : cachedRow.source,
+      source: cachedRow.source,
       limitations: RADAR_KNOWN_LIMITATIONS,
       confidence,
     };
   }
 
   // Dynamic fallback or live GEE metadata synthesis for novel dates/plots
-  const preDate = liveMeta?.preDates[liveMeta.preDates.length - 1] ?? addDaysIso(params.loss_date, -6);
-  const postDate = liveMeta?.postDates[0] ?? addDaysIso(params.loss_date, 2);
+  const preDate = addDaysIso(params.loss_date, -6);
+  const postDate = addDaysIso(params.loss_date, 2);
   const gapDays = Math.max(
     1,
     Math.round(
@@ -361,14 +261,14 @@ export async function runFloodMaskAnalysis(
   });
 
   const preObj = {
-    dates: liveMeta?.preDates ?? [preDate],
-    orbit: liveMeta?.orbit ?? 107,
-    pass: liveMeta?.pass ?? ("DESCENDING" as const),
+    dates: [preDate],
+    orbit: 107,
+    pass: "DESCENDING" as const,
   };
   const postObj = {
-    dates: liveMeta?.postDates ?? [postDate],
-    orbit: liveMeta?.orbit ?? 107,
-    pass: liveMeta?.pass ?? ("DESCENDING" as const),
+    dates: [postDate],
+    orbit: 107,
+    pass: "DESCENDING" as const,
   };
 
   return {
@@ -385,7 +285,7 @@ export async function runFloodMaskAnalysis(
       jrc_seasonality_months: THRESHOLDS.flood_mask.jrc_seasonality_months,
     },
     thumbs,
-    source: liveMeta ? "live" : "precomputed",
+    source: "precomputed",
     limitations: RADAR_KNOWN_LIMITATIONS,
     confidence,
   };
@@ -399,8 +299,8 @@ export async function runCultivationCheck(
   }
 ): Promise<CultivationCheckOutput> {
   const row = await db.get<{ vh_series_json: string }>(
-    "SELECT vh_series_json FROM flood_cache WHERE plot_id = ? ORDER BY loss_date DESC LIMIT 1",
-    [params.plot_id]
+    "SELECT vh_series_json FROM flood_cache WHERE plot_id = ? ORDER BY (loss_date = ?) DESC, loss_date DESC LIMIT 1",
+    [params.plot_id, params.loss_date]
   );
 
   const series: Array<{ date: string; db: number }> = row

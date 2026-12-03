@@ -21,6 +21,9 @@ npm run dev                  # Start Next.js at http://localhost:3000
 
 > **Zero-config offline ready:** Even without `GEMINI_API_KEY` or GEE credentials, the app auto-seeds 50 Punjab flood plots + all 11 canonical scenarios (`S-01`–`S-11`) into `.local/flood-claim.sqlite` and runs cleanly with deterministic extraction and precomputed Sentinel-1 SAR cache.
 
+## Real Satellite Analysis (Earth Engine service)
+`ee-service/` is a Python FastAPI service on Cloud Run. It runs the Sentinel-1 flood mask (VV change detection with JRC permanent-water and SRTM slope masks) and the 90-day VH cultivation series on Google Earth Engine, and returns real thumbnails. Set `EE_SERVICE_URL` and `DEMO_MODE=live` to use it. Results are cached in `flood_cache`, and the app falls back to the cache if the service is unreachable. Setup steps are in [`ee-service/README.md`](ee-service/README.md).
+
 ## Demo Accounts (at `/adjuster`)
 - **Adjuster:** `adjuster@floodclaim.pk` / `adjuster123` (1-click demo login button included)
 - **Admin:** `admin@floodclaim.pk` / `admin123` (unlocks Stop Switch, Demo/Agent Mode toggles, and Reseed)
