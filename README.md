@@ -28,7 +28,14 @@ npm run dev                  # Start Next.js at http://localhost:3000
 - **Adjuster:** `adjuster@floodclaim.pk` / `adjuster123` (1-click demo login button included)
 - **Admin:** `admin@floodclaim.pk` / `admin123` (unlocks Stop Switch, Demo/Agent Mode toggles, and Reseed)
 
-## Cloudflare Workers Deployment
+## Google Cloud Deployment (primary)
+Cloud Run (web + `ee-service`) + Cloud SQL Postgres + Secret Manager + Gemini + Earth Engine. Step-by-step: [`docs/DEPLOY_GUIDE.md`](docs/DEPLOY_GUIDE.md).
+```bash
+./deploy/setup-project.sh                 # project + credits billing + APIs
+PROJECT_ID=<id> ./deploy/deploy.sh        # everything else
+```
+
+## Cloudflare Workers Deployment (alternative)
 
 1. Create D1 database & apply schema:
    ```bash
