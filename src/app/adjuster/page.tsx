@@ -393,6 +393,39 @@ export default function AdjusterQueuePage() {
                       </>
                     )}
                   </button>
+
+                  <div className="cb-well rounded-[14px] border border-[var(--cb-line)] px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--cb-text)]">
+                        Usman Majeed (Admin)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail("admin@floodclaim.pk");
+                          setPassword("admin123");
+                          setLoginError(null);
+                        }}
+                        className="cb-btn cb-btn-sm cursor-pointer px-2.5 py-1 text-[11px]"
+                      >
+                        Fill
+                      </button>
+                    </div>
+                    <div className="mt-1.5 space-y-0.5 font-mono-code text-[11.5px] text-[var(--cb-muted)]">
+                      <div>
+                        Email:{" "}
+                        <span className="font-semibold text-[var(--cb-text)]">
+                          admin@floodclaim.pk
+                        </span>
+                      </div>
+                      <div>
+                        Password:{" "}
+                        <span className="font-semibold text-[var(--cb-text)]">
+                          admin123
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
