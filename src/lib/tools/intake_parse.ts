@@ -45,10 +45,22 @@ export async function toolIntakeParse(
           );
         }
 
+        const recentRows = await db.all<{ direction: string; content: string }>(
+          "SELECT direction, content FROM messages WHERE claim_id = ? ORDER BY created_at DESC LIMIT 6",
+          [input.session_claim_id]
+        );
+        const recentMessages = [...recentRows].reverse();
+
         const extracted = await geminiExtractIntake(db, input.session_claim_id, {
           text: input.text,
           audioBase64: input.audio_base64,
           audioMimeType: input.audio_mime_type,
+          existing: {
+            plot_code: claim.plot_code_raw,
+            crop: claim.crop_declared,
+            loss_date: claim.loss_date,
+          },
+          recentMessages,
         });
 
         // Merge newly extracted fields with any already stored on the claim (from earlier replies)

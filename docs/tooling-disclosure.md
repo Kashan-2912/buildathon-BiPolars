@@ -3,7 +3,7 @@
 Per Appendix C of the Flood Claim Agent specification:
 
 - **AI Models & SDK:**
-  - Google Gemini API (`@google/genai`, default model `gemini-2.5-flash`) used for Urdu/English text & audio voice intake extraction (`L1`), state-allow-listed tool selection (`L3`), evidence-cited dossier narration (`L5`), and field photo visual inspection (`L6`).
+  - Google Gemini API (`@google/genai`, default model `gemini-3.5-flash-lite`) used for Urdu/English text & audio voice intake extraction (`L1`), conversational Urdu intake follow-up (`L2`), state-allow-listed tool selection (`L3`), evidence-cited dossier narration (`L5`), and field photo visual inspection (`L6`).
   - Deterministic offline fallback mode (`AGENT_MODE=deterministic`) included so all workflows execute without external LLM calls when offline or unconfigured.
 - **Geospatial & Satellite Datasets:**
   - Google Earth Engine REST API v1 (`https://earthengine.googleapis.com/v1`), querying open Copernicus Sentinel-1 GRD (`COPERNICUS/S1_GRD`, IW mode VV/VH) and JRC Global Surface Water (`JRC/GSW1_4/GlobalSurfaceWater`).

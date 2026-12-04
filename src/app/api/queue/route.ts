@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db/client";
 import { ensureSeeded } from "@/lib/seed/seed";
+import { ensureFarmerAccountTables } from "@/lib/db/farmer-accounts";
 import { requireAdjuster } from "@/lib/auth/session";
 
 export async function GET(req: NextRequest) {
   const db = await getDb();
   await ensureSeeded(db);
+  await ensureFarmerAccountTables(db);
 
   const auth = await requireAdjuster(req, db);
   if ("response" in auth) return auth.response;
@@ -24,6 +26,7 @@ export async function GET(req: NextRequest) {
     created_at: string;
     updated_at: string;
     name_masked: string | null;
+    account_name: string | null;
     plot_code: string | null;
     district: string | null;
     dossier_json: string | null;
@@ -31,10 +34,12 @@ export async function GET(req: NextRequest) {
     `SELECT c.id, c.claim_code, c.crop_declared, c.loss_date, c.status, c.route,
             c.fraud_score, c.created_at, c.updated_at,
             f.name_masked, p.plot_code, p.district,
+            (SELECT fa.display_name FROM farmer_account_claims fac JOIN farmer_accounts fa ON fa.id = fac.account_id WHERE fac.claim_id = c.id LIMIT 1) as account_name,
             (SELECT d.json FROM dossiers d WHERE d.claim_id = c.id ORDER BY d.version DESC LIMIT 1) as dossier_json
      FROM claims c
      LEFT JOIN farmers f ON f.id = c.farmer_id
      LEFT JOIN plots p ON p.id = c.plot_id
+     WHERE c.status NOT IN ('RECEIVED', 'INTAKE_PARSED', 'NEEDS_INFO')
      ORDER BY c.created_at DESC`
   );
 
@@ -67,7 +72,7 @@ export async function GET(req: NextRequest) {
     return {
       id: c.id,
       claim_code: c.claim_code,
-      farmer_masked: c.name_masked ?? "Anonymous",
+      farmer_masked: c.account_name ?? c.name_masked ?? "Anonymous",
       plot_code: c.plot_code ?? "Unresolved",
       district: c.district ?? "Punjab",
       crop: c.crop_declared ?? "Unknown",

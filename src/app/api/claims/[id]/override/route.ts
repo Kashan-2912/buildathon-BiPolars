@@ -17,12 +17,31 @@ export async function POST(
 
   const claim = await db.get<{
     id: string;
+    claim_code: string;
+    status: string;
     route: string | null;
     fraud_score: number | null;
-  }>("SELECT id, route, fraud_score FROM claims WHERE id = ?", [id]);
+  }>("SELECT id, claim_code, status, route, fraud_score FROM claims WHERE id = ?", [id]);
 
   if (!claim) {
     return apiError(404, "CLAIM_NOT_FOUND", `Claim ${id} not found.`);
+  }
+
+  const existingFinalDecision = await db.get<{ decision: string }>(
+    "SELECT decision FROM decisions WHERE claim_id = ? AND decision IN ('approve', 'reject') ORDER BY created_at DESC LIMIT 1",
+    [id]
+  );
+
+  if (
+    claim.status === "CLOSED" ||
+    claim.status === "DECIDED" ||
+    existingFinalDecision
+  ) {
+    return apiError(
+      409,
+      "CLAIM_ALREADY_CLOSED",
+      `Claim ${claim.claim_code ?? id} is already finalized and completed.`
+    );
   }
 
   let body: unknown;

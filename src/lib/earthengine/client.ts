@@ -172,6 +172,36 @@ export async function runFloodMaskAnalysis(
       await upsertLiveCache(db, params, live.data, out);
       return out;
     }
+    if (live.reason === "no_imagery") {
+      console.warn(`[ee-service] no Sentinel-1 imagery for ${params.loss_date}: ${live.detail ?? ""}`);
+      return {
+        flooded_pct: 0,
+        flooded_ha: 0,
+        valid_pixel_share: 0,
+        pre: { dates: [], orbit: null, pass: null },
+        post: { dates: [], orbit: null, pass: null },
+        gap_days: null,
+        thresholds: {
+          diff_db: THRESHOLDS.flood_mask.diff_db_threshold,
+          post_db: THRESHOLDS.flood_mask.post_db_threshold,
+          speckle_radius_m: THRESHOLDS.flood_mask.speckle_radius_m,
+          jrc_seasonality_months: THRESHOLDS.flood_mask.jrc_seasonality_months,
+        },
+        thumbs: generateRadarThumbs({
+          plotId: params.plot_id,
+          ring: allowListedPayload.polygon_coordinates[0],
+          floodedPct: 0,
+          preDate: "NO IMAGERY",
+          postDate: "NO IMAGERY",
+        }),
+        source: "live",
+        limitations: [
+          `No Sentinel-1 satellite pass was available in Google Earth Engine within the 24-day pre / 12-day post window around ${params.loss_date}${live.detail ? ` (${live.detail})` : ""}. Satellite verification could not be completed; routed for human adjuster / field review.`,
+          ...RADAR_KNOWN_LIMITATIONS,
+        ],
+        confidence: "low",
+      };
+    }
     console.warn(`[ee-service] live analysis unavailable (${live.reason}): ${live.detail ?? ""}`);
   }
 
@@ -298,10 +328,27 @@ export async function runCultivationCheck(
     loss_date: string;
   }
 ): Promise<CultivationCheckOutput> {
-  const row = await db.get<{ vh_series_json: string }>(
-    "SELECT vh_series_json FROM flood_cache WHERE plot_id = ? ORDER BY (loss_date = ?) DESC, loss_date DESC LIMIT 1",
+  const exactRow = await db.get<{ vh_series_json: string }>(
+    "SELECT vh_series_json FROM flood_cache WHERE plot_id = ? AND loss_date = ? LIMIT 1",
     [params.plot_id, params.loss_date]
   );
+
+  if (!exactRow && isEeServiceConfigured()) {
+    return {
+      status: "not_assessed",
+      vh_series: [],
+      amplitude_db: 0,
+      trend_db: 0,
+      method: "Sentinel-1 IW VH 90-day backscatter (unavailable — no satellite pass for this date window)",
+    };
+  }
+
+  const row =
+    exactRow ??
+    (await db.get<{ vh_series_json: string }>(
+      "SELECT vh_series_json FROM flood_cache WHERE plot_id = ? ORDER BY loss_date DESC LIMIT 1",
+      [params.plot_id]
+    ));
 
   const series: Array<{ date: string; db: number }> = row
     ? (JSON.parse(row.vh_series_json) as Array<{ date: string; db: number }>)

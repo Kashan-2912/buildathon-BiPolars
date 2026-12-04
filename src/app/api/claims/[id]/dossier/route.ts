@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db/client";
 import { ensureSeeded } from "@/lib/seed/seed";
+import { ensureFarmerAccountTables } from "@/lib/db/farmer-accounts";
 import { requireAdjuster } from "@/lib/auth/session";
 import { apiError } from "@/lib/api/http";
 
@@ -11,12 +12,18 @@ export async function GET(
   const { id } = await context.params;
   const db = await getDb();
   await ensureSeeded(db);
+  await ensureFarmerAccountTables(db);
 
   const auth = await requireAdjuster(req, db, id);
   if ("response" in auth) return auth.response;
 
   const claim = await db.get<Record<string, unknown>>(
-    `SELECT c.*, f.name_masked, f.tenure_type, f.language,
+    `SELECT c.*,
+            COALESCE(
+              (SELECT fa.display_name FROM farmer_account_claims fac JOIN farmer_accounts fa ON fa.id = fac.account_id WHERE fac.claim_id = c.id LIMIT 1),
+              f.name_masked
+            ) as name_masked,
+            f.tenure_type, f.language,
             p.plot_code, p.district, p.area_ha, p.geom_geojson
      FROM claims c
      LEFT JOIN farmers f ON f.id = c.farmer_id

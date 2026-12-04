@@ -1,295 +1,584 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AppNav } from "@/components/AppNav";
-import { RadarSlider } from "@/components/RadarSlider";
-import { generateRadarThumbs } from "@/lib/earthengine/radar-visuals";
-import { ArrowRight } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  MessageSquareHeart,
+  MoveHorizontal,
+  Satellite,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
+import { TimelineAnimation } from "@/components/ui/timeline-animation";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import MotionDrawer from "@/components/ui/motion-drawer";
 
-interface HealthResponse {
-  ok: boolean;
-  database: string;
-  gemini: { configured: boolean; model: string; effective_mode: string };
-  earth_engine: { configured: boolean; cached_plots: number; demo_mode: string };
-  flags: {
-    agent_enabled: boolean;
-    demo_mode: string;
-    agent_mode: string;
-    require_crop_confirmed: boolean;
-  };
-  claims_count: number;
-  audit_chain: { valid: boolean; total_entries: number };
-}
-
-const MZ101_RING: [number, number][] = [
-  [71.1911, 30.07225],
-  [71.1929, 30.07225],
-  [71.1929, 30.07375],
-  [71.1911, 30.07375],
-  [71.1911, 30.07225],
-];
-
-const PIPELINE_STEPS = [
+const HOW_IT_WORKS = [
   {
-    num: "01",
-    title: "Farmer account in Urdu",
-    detail:
-      "Voice notes and text arrive in a right-to-left chat. Claimant text stays wrapped as untrusted data; missing plot or date fields trigger a targeted request instead of a guess.",
+    step: "01",
+    title: "Share what happened",
+    desc: "Speak in Urdu, send a short message, or add farm photos right from your phone.",
+    icon: MessageSquareHeart,
   },
   {
-    num: "02",
-    title: "Field photo forensics",
-    detail:
-      "EXIF coordinates and timestamps are measured against the insured polygon. Exact SHA-256 and 64-bit perceptual hashes catch reused photos within and across claims.",
+    step: "02",
+    title: "We check farm pictures",
+    desc: "Space photos show green crops before the rain and flood water after the storm.",
+    icon: Satellite,
   },
   {
-    num: "03",
-    title: "Sentinel-1 SAR hydrology",
-    detail:
-      "Only polygon coordinates and dates leave for Google Earth Engine. Pre/post VV passes measure flood share while a 90-day VH series verifies pre-loss crop growth.",
+    step: "03",
+    title: "Staff approve payment",
+    desc: "A real person checks the report and sends the update straight back in Urdu.",
+    icon: UserCheck,
   },
-  {
-    num: "04",
-    title: "Deterministic rules and human approval",
-    detail:
-      "Plain code computes policy eligibility, fraud points, conflicts, and routing. Every dossier sentence cites stored tool evidence, and a named adjuster makes every payout decision.",
-  },
-];
+] as const;
 
 export default function HomePage() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
-  const previewThumbs = useMemo(
-    () =>
-      generateRadarThumbs({
-        plotId: "plot-001",
-        ring: MZ101_RING,
-        floodedPct: 78.0,
-        preDate: "2025-08-14",
-        postDate: "2025-08-20",
-      }),
-    []
-  );
+  const [sliderPos, setSliderPos] = useState(52);
+  const [claimsCount, setClaimsCount] = useState<number | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/health")
-      .then((r) => r.json())
-      .then((d) => setHealth(d))
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && typeof d?.claims_count === "number") {
+          setClaimsCount(d.claims_count);
+        }
+      })
+      .catch(() => {
+        // Optional live counter on landing page
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
+  const beforeImg = "/demo/flood-before.svg";
+  const afterImg = "/demo/flood-after.svg";
+
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
-      <AppNav />
+    <MotionConfig reducedMotion="user">
+      <div
+        ref={timelineRef}
+        className="relative flex min-h-screen flex-col items-center overflow-hidden bg-[#f7f9fc] text-[#1e293b]"
+      >
+        {/* Subtle atmospheric blue texture layer */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 opacity-60"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 82% 16%, rgba(147, 197, 253, 0.36), transparent 44%), radial-gradient(circle at 18% 72%, rgba(191, 219, 254, 0.32), transparent 48%), linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px)",
+            backgroundSize: "100% 100%, 100% 100%, 56px 56px, 56px 56px",
+          }}
+        />
 
-      <main className="mx-auto max-w-[1360px] px-6 py-12 lg:py-16 space-y-16 enter-fade">
-        {/* Asymmetric Hero */}
-        <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-6 lg:col-span-5">
-            <div className="flex items-center gap-2 font-mono-code tabular text-xs text-[#525860]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />
-              <span>Muzaffargarh · 30.073°N 71.192°E</span>
-            </div>
+        {/* Audited top-left blurred diagonal blue SVG rays from hero-financial */}
+        <svg
+          width="358"
+          height="483"
+          viewBox="0 0 358 483"
+          className="pointer-events-none absolute top-0 left-0 z-[1]"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <g filter="url(#filter0_f_hf_landing)">
+            <rect
+              x="-86.9961"
+              y="-33.114"
+              width="72"
+              height="541"
+              rx="36"
+              transform="rotate(-30.8182 -86.9961 -33.114)"
+              fill="url(#paint0_linear_hf_landing)"
+            />
+          </g>
+          <g filter="url(#filter1_f_hf_landing)">
+            <rect
+              x="-17"
+              y="-135.113"
+              width="50.0937"
+              height="541"
+              rx="25.0469"
+              transform="rotate(-30.8182 -17 -135.113)"
+              fill="url(#paint1_linear_hf_landing)"
+            />
+          </g>
+          <defs>
+            <filter
+              id="filter0_f_hf_landing"
+              x="-137.641"
+              y="-120.646"
+              width="440.285"
+              height="602.787"
+              filterUnits="userSpaceOnUse"
+              colorInterpolationFilters="sRGB"
+            >
+              <feFlood floodOpacity="0" result="BackgroundImageFix" />
+              <feBlend
+                mode="normal"
+                in="SourceGraphic"
+                in2="BackgroundImageFix"
+                result="shape"
+              />
+              <feGaussianBlur
+                stdDeviation="32"
+                result="effect1_foregroundBlur_hf"
+              />
+            </filter>
+            <filter
+              id="filter1_f_hf_landing"
+              x="-71.707"
+              y="-215.486"
+              width="429.598"
+              height="599.69"
+              filterUnits="userSpaceOnUse"
+              colorInterpolationFilters="sRGB"
+            >
+              <feFlood floodOpacity="0" result="BackgroundImageFix" />
+              <feBlend
+                mode="normal"
+                in="SourceGraphic"
+                in2="BackgroundImageFix"
+                result="shape"
+              />
+              <feGaussianBlur
+                stdDeviation="32"
+                result="effect1_foregroundBlur_hf2"
+              />
+            </filter>
+            <linearGradient
+              id="paint0_linear_hf_landing"
+              x1="-50.9961"
+              y1="-33.114"
+              x2="-50.9961"
+              y2="507.886"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop stopColor="#91bbfb" />
+              <stop offset="1" stopColor="#E6F1FF" />
+            </linearGradient>
+            <linearGradient
+              id="paint1_linear_hf_landing"
+              x1="8.04686"
+              y1="-135.113"
+              x2="8.04686"
+              y2="405.887"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop stopColor="#8dbafd" />
+              <stop offset="1" stopColor="#c1d9f8" />
+            </linearGradient>
+          </defs>
+        </svg>
 
-            <h1 className="text-[36px] font-medium leading-[1.06] tracking-[-0.025em] text-[#1A1D1F] lg:text-[48px]">
-              Flood claim dossiers from orbit, in minutes
-            </h1>
+        {/* Soft Blue Corner & Horizon Glow */}
+        <TimelineAnimation
+          timelineRef={timelineRef}
+          animationNum={1}
+          className="pointer-events-none absolute top-0 left-0 h-[620px] w-full bg-gradient-to-b from-blue-50 via-blue-100/80 to-transparent"
+        />
 
-            <p className="max-w-lg text-[17px] leading-[1.6] text-[#525860]">
-              Farmers wait months because manual field assessment stalls after every monsoon.
-              Our agent fuses an Urdu voice note, field photos, and Sentinel-1 radar into one
-              evidence-cited dossier while keeping every payout with a named adjuster.
-            </p>
+        {/* Mobile Header with MotionDrawer */}
+        {isMobile && (
+          <div className="relative z-20 flex w-full items-center justify-between gap-4 px-5 pt-4">
+            <MotionDrawer
+              direction="left"
+              width={290}
+              backgroundColor="#ffffff"
+              clsBtnClassName="bg-neutral-900 text-white rounded-full"
+              contentClassName="bg-white border-r border-neutral-200 text-slate-900"
+              btnClassName="bg-white text-slate-900 relative w-fit p-2.5 left-0 top-0 rounded-full shadow-xs border border-neutral-200"
+            >
+              <nav className="space-y-3 text-sm font-semibold text-slate-700">
+                <div className="mb-4 flex items-center gap-2.5 text-slate-900">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white">
+                    <Satellite className="h-4 w-4" strokeWidth={1.85} />
+                  </span>
+                  <span className="text-base font-bold tracking-tight">
+                    Flood Claim Agent
+                  </span>
+                </div>
+                <Link
+                  href="/"
+                  className="block rounded-lg p-2.5 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  Home
+                </Link>
+                <Link
+                  href="/farmer"
+                  className="block rounded-lg p-2.5 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  Farmer Portal
+                </Link>
+                <Link
+                  href="/adjuster"
+                  className="block rounded-lg p-2.5 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  Staff Review
+                </Link>
+                <Link
+                  href="/governance"
+                  className="block rounded-lg p-2.5 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  Trust &amp; Safety
+                </Link>
+              </nav>
+            </MotionDrawer>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/farmer"
+              className="relative z-10 flex items-center gap-1 rounded-xl bg-neutral-900 px-3.5 py-2.5 text-sm font-bold text-white shadow-[inset_2px_2px_5px_0px_rgba(0,0,0,0.5),inset_-2px_-2px_6px_1px_rgba(80,78,78,0.5)] transition hover:bg-black"
+            >
+              <span>File Claim</span>
+              <ChevronRight size={18} />
+            </Link>
+          </div>
+        )}
+
+        {/* Desktop Glass Pill Header */}
+        {!isMobile && (
+          <header className="relative z-20 mx-auto mt-4 w-full max-w-7xl px-4">
+            <TimelineAnimation
+              animationNum={0}
+              timelineRef={timelineRef}
+              className="flex items-center justify-between rounded-xl border border-white bg-white/80 p-2 pl-3.5 shadow-sm backdrop-blur-xl"
+            >
+              <Link href="/" className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+                  <Satellite className="h-4.5 w-4.5" strokeWidth={1.85} />
+                </span>
+                <span className="text-xl font-bold tracking-tight text-slate-900">
+                  Flood Claim Agent
+                </span>
+              </Link>
+
+              <nav className="hidden items-center gap-8 text-sm font-semibold text-neutral-500 md:flex">
+                <Link href="/" className="text-slate-900 transition hover:text-[#3b82f6]">
+                  Home
+                </Link>
+                <Link
+                  href="/farmer"
+                  className="transition hover:text-[#3b82f6]"
+                >
+                  Farmer Portal
+                </Link>
+                <Link
+                  href="/adjuster"
+                  className="transition hover:text-[#3b82f6]"
+                >
+                  Staff Review
+                </Link>
+                <Link
+                  href="/governance"
+                  className="transition hover:text-[#3b82f6]"
+                >
+                  Trust &amp; Safety
+                </Link>
+              </nav>
+
               <Link
                 href="/adjuster"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0F5C7A] px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0B4A63] active:scale-[0.98]"
+                className="flex items-center gap-1 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-bold text-white shadow-[inset_2px_2px_5px_0px_rgba(0,0,0,0.5),inset_-2px_-2px_6px_1px_rgba(80,78,78,0.5)] transition hover:bg-black"
               >
-                <span>Open adjuster workbench</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                <span>Staff Login</span>
+                <ChevronRight size={18} />
               </Link>
+            </TimelineAnimation>
+          </header>
+        )}
+
+        {/* Hero Section */}
+        <section className="relative z-10 mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pt-14 pb-10 text-center sm:pt-20">
+          <TimelineAnimation
+            animationNum={1}
+            timelineRef={timelineRef}
+            className="inline-flex w-fit items-center gap-2 rounded-full border-2 border-white bg-white px-2 py-1 text-black shadow-lg shadow-blue-500/20"
+          >
+            <span className="rounded-full bg-gradient-to-br from-blue-500 to-blue-300 px-2.5 py-0.5 text-xs font-medium uppercase tracking-widest text-white">
+              Live
+            </span>
+            <span className="pr-1.5 text-xs font-semibold text-slate-700 sm:text-sm">
+              Simple flood claim help for farmers
+            </span>
+          </TimelineAnimation>
+
+          <TimelineAnimation
+            as="h1"
+            animationNum={2}
+            timelineRef={timelineRef}
+            className="max-w-5xl text-5xl font-medium leading-[1.06] tracking-tight text-neutral-900 sm:text-6xl md:text-7xl"
+          >
+            Fast flood checks{" "}
+            <span className="text-blue-600">from space.</span>
+          </TimelineAnimation>
+
+          <TimelineAnimation
+            as="p"
+            animationNum={3}
+            timelineRef={timelineRef}
+            className="mx-auto max-w-2xl px-2 text-base font-medium leading-relaxed text-neutral-500 sm:text-xl"
+          >
+            Farmers report flooded crops in Urdu by voice or chat. We check
+            before-and-after farm pictures from space so claims get approved much
+            faster.
+          </TimelineAnimation>
+
+          <div className="flex flex-wrap justify-center gap-3.5 pt-1">
+            <TimelineAnimation animationNum={4} timelineRef={timelineRef}>
               <Link
                 href="/farmer"
-                className="inline-flex h-11 items-center rounded-lg border border-[#1A1D1F]/12 bg-white px-5 text-sm font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#F0EDE6]"
+                className="inline-flex items-center gap-2 rounded-xl border border-blue-400 bg-gradient-to-br from-blue-600 via-blue-500 to-blue-400 px-6 py-3 text-base font-semibold text-white shadow-md shadow-blue-500/20 transition hover:brightness-105 sm:text-lg"
               >
-                Open farmer chat
+                <span>Report Flood Damage</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
               </Link>
-            </div>
-          </div>
+            </TimelineAnimation>
 
-          {/* Product Moment: Live Orbital Dossier Preview */}
-          <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-[#1A1D1F]/10 bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.05)] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1A1D1F]/8 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono-code tabular text-sm font-medium text-[#1A1D1F]">
-                    Claim S-01
-                  </span>
-                  <span className="text-xs text-[#717780]">
-                    Plot MZ-101 · Rice · 2025-08-18
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />
-                  Fast-track · Awaiting human
-                </span>
-              </div>
-
-              <RadarSlider
-                preSrc={previewThumbs.pre}
-                postSrc={previewThumbs.post}
-                maskSrc={previewThumbs.mask}
-                preDates={["2025-08-14"]}
-                postDates={["2025-08-20"]}
-                floodedPct={78.0}
-                confidence="high"
-                source="precomputed"
-              />
-
-              <div className="grid grid-cols-3 divide-x divide-[#1A1D1F]/8 border-t border-[#1A1D1F]/8 pt-3">
-                <div className="pr-3">
-                  <div className="text-xs text-[#717780]">Flooded share</div>
-                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#0F5C7A]">
-                    78.0%
-                  </div>
-                </div>
-                <div className="px-3">
-                  <div className="text-xs text-[#717780]">Fraud score</div>
-                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#1A1D1F]">
-                    0 / 100
-                  </div>
-                </div>
-                <div className="pl-3">
-                  <div className="text-xs text-[#717780]">Conflicts</div>
-                  <div className="mt-0.5 font-mono-code tabular text-lg font-medium text-[#166534]">
-                    0 found
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Quiet Live Telemetry Strip */}
-        <section className="rounded-xl border border-[#1A1D1F]/10 bg-white">
-          {loading ? (
-            <div className="px-6 py-5 text-sm text-[#717780]">
-              Loading live system telemetry and Punjab radar cache...
-            </div>
-          ) : error ? (
-            <div className="px-6 py-5 text-sm text-[#B42318]">
-              Health check failed: {error}
-            </div>
-          ) : health ? (
-            <div className="grid divide-y divide-[#1A1D1F]/8 sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4">
-              <div className="px-6 py-5">
-                <div className="text-xs text-[#717780]">AI engine</div>
-                <div className="mt-1 font-mono-code text-base font-medium text-[#1A1D1F]">
-                  {health.gemini.effective_mode === "llm"
-                    ? health.gemini.model
-                    : "Deterministic fallback"}
-                </div>
-                <div className="mt-1 text-xs text-[#525860]">
-                  {health.gemini.configured
-                    ? "Live multimodal key active"
-                    : "Offline deterministic mode"}
-                </div>
-              </div>
-
-              <div className="px-6 py-5">
-                <div className="text-xs text-[#717780]">Radar archive</div>
-                <div className="mt-1 font-mono-code tabular text-base font-medium text-[#1A1D1F]">
-                  {health.earth_engine.cached_plots} Punjab plots
-                </div>
-                <div className="mt-1 text-xs text-[#525860]">
-                  Mode: {health.flags.demo_mode} · GEE{" "}
-                  {health.earth_engine.configured ? "live auth" : "allow-listed"}
-                </div>
-              </div>
-
-              <div className="px-6 py-5">
-                <div className="text-xs text-[#717780]">Audit hash chain</div>
-                <div className="mt-1 flex items-center gap-2 text-base font-medium text-[#1A1D1F]">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      health.audit_chain.valid ? "bg-[#166534]" : "bg-[#B42318]"
-                    }`}
-                  />
-                  <span>{health.audit_chain.valid ? "Verified" : "Broken"}</span>
-                </div>
-                <div className="mt-1 font-mono-code tabular text-xs text-[#525860]">
-                  {health.audit_chain.total_entries} append-only entries
-                </div>
-              </div>
-
-              <div className="px-6 py-5">
-                <div className="text-xs text-[#717780]">Active claims and switch</div>
-                <div className="mt-1 font-mono-code tabular text-base font-medium text-[#1A1D1F]">
-                  {health.claims_count} claims
-                </div>
-                <div className="mt-1 text-xs text-[#525860]">
-                  Stop switch:{" "}
-                  <span
-                    className={
-                      health.flags.agent_enabled
-                        ? "font-medium text-[#166534]"
-                        : "font-medium text-[#B42318]"
-                    }
-                  >
-                    {health.flags.agent_enabled ? "Armed" : "Paused"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </section>
-
-        {/* Evidence Pipeline Ledger */}
-        <section className="grid gap-8 border-t border-[#1A1D1F]/10 pt-10 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-4">
-            <h2 className="text-2xl font-medium tracking-[-0.015em] text-[#1A1D1F]">
-              Four evidence streams, one audit trail
-            </h2>
-            <p className="text-sm leading-[1.6] text-[#525860]">
-              Every numeric metric comes from deterministic Python/TypeScript rules. The model
-              parses Urdu intake, inspects photos under escalate-only guardrails, and cites tool
-              outputs without touching money.
-            </p>
-            <div className="pt-1">
+            <TimelineAnimation animationNum={5} timelineRef={timelineRef}>
               <Link
-                href="/governance"
-                className="text-sm font-medium text-[#0F5C7A] hover:underline"
+                href="/adjuster"
+                className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-gradient-to-br from-neutral-50 via-neutral-100 to-neutral-200 px-6 py-3 text-base font-semibold text-slate-900 shadow-sm transition hover:bg-neutral-200 sm:text-lg"
               >
-                Inspect governance card and live red team probes
+                <span>Review Claims (Staff)</span>
               </Link>
+            </TimelineAnimation>
+          </div>
+        </section>
+
+        {/* Signature Financial Glow Interactive Flood Comparison Frame */}
+        <section className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16">
+          <TimelineAnimation
+            animationNum={6}
+            timelineRef={timelineRef}
+            className="rounded-2xl border border-white bg-white/65 p-3 shadow-[0_28px_80px_-20px_rgba(59,130,246,0.22)] backdrop-blur-lg sm:p-5"
+          >
+            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3.5 shadow-sm sm:p-5">
+              {/* Simple Header Bar Above Slider */}
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 ring-1 ring-blue-200/80">
+                    <span className="h-2 w-2 rounded-full bg-blue-500" />
+                    Example Farm · Rice Field
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 sm:text-sm">
+                    Drag the slider left or right to compare before and after the flood
+                  </span>
+                </div>
+
+                {/* Simple Comparison Preset Buttons */}
+                <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100/90 p-1 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setSliderPos(92)}
+                    className={`rounded-full px-3 py-1 transition ${
+                      sliderPos >= 75
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    Before
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSliderPos(50)}
+                    className={`rounded-full px-3 py-1 transition ${
+                      sliderPos > 25 && sliderPos < 75
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    Split
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSliderPos(8)}
+                    className={`rounded-full px-3 py-1 transition ${
+                      sliderPos <= 25
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    After
+                  </button>
+                </div>
+              </div>
+
+              {/* Interactive Before & After Flood Comparison Slider */}
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 select-none">
+                {/* Right Side: After Flood */}
+                <img
+                  src={afterImg}
+                  alt="Sample farm parcel after monsoon flooding"
+                  className="block h-full w-full object-cover"
+                />
+
+                {/* Left Side (Clipped): Before Flood */}
+                <div
+                  className="absolute inset-0 overflow-hidden"
+                  style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
+                >
+                  <img
+                    src={beforeImg}
+                    alt="Sample farm parcel healthy crops before monsoon flood"
+                    className="block h-full w-full object-cover"
+                  />
+                </div>
+
+                {/* Readable Floating Labels */}
+                <div className="pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-slate-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <span>Before Flood (Aug 14)</span>
+                </div>
+
+                <div className="pointer-events-none absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-blue-300/40 bg-slate-900/80 px-3 py-1 text-xs font-semibold text-blue-100 backdrop-blur-md">
+                  <span className="h-2 w-2 rounded-full bg-sky-400" />
+                  <span>After Flood (Aug 20 · Underwater)</span>
+                </div>
+
+                {/* Vertical Divider + Circular Tactile Handle */}
+                <div
+                  className="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 bg-white shadow-[0_0_14px_rgba(255,255,255,0.9)]"
+                  style={{ left: `${sliderPos}%` }}
+                >
+                  <div className="absolute top-1/2 -left-5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-slate-900/85 text-white shadow-lg backdrop-blur-md">
+                    <MoveHorizontal className="h-4.5 w-4.5 text-blue-200" />
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={sliderPos}
+                  onChange={(e) => setSliderPos(Number(e.target.value))}
+                  aria-label="Drag slider to compare farm field before and after flooding"
+                  className="absolute inset-0 z-20 h-full w-full cursor-ew-resize opacity-0"
+                />
+              </div>
+
+              {/* Quick Preset Bar + 3 Friendly Takeaways */}
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200/80 bg-[#f7f9fc] p-3.5">
+                  <div className="text-xs font-semibold text-slate-500">
+                    Water on Farm
+                  </div>
+                  <div className="mt-1 text-lg font-bold tracking-tight text-slate-900">
+                    Mostly underwater
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Healthy green crop seen before the storm
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-[#f7f9fc] p-3.5">
+                  <div className="text-xs font-semibold text-slate-500">
+                    Review Time
+                  </div>
+                  <div className="mt-1 text-lg font-bold tracking-tight text-slate-900">
+                    Just a few minutes
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Much faster than waiting weeks for paperwork
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-[#f7f9fc] p-3.5">
+                  <div className="text-xs font-semibold text-slate-500">
+                    Who Decides
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 text-lg font-bold tracking-tight text-slate-900">
+                    <CheckCircle2 className="h-4.5 w-4.5 text-blue-600" />
+                    <span>A Real Person</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    The system gathers proof — staff approve payment
+                  </p>
+                </div>
+              </div>
+            </div>
+          </TimelineAnimation>
+
+          {/* 3 Easy Steps Section */}
+          <div className="mt-12 space-y-5">
+            <div className="text-center">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                How it works in 3 easy steps
+              </h2>
+              <p className="mt-1.5 text-sm font-medium text-slate-500 sm:text-base">
+                Simple for farmers to use, clear for review teams.
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {HOW_IT_WORKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.step}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-white bg-white/80 p-6 shadow-sm shadow-blue-500/5 backdrop-blur-xl"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                        <Icon className="h-5 w-5" strokeWidth={1.85} />
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-500">
+                        Step {item.step}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="divide-y divide-[#1A1D1F]/10 rounded-xl border border-[#1A1D1F]/10 bg-white lg:col-span-8">
-            {PIPELINE_STEPS.map((step) => (
-              <div
-                key={step.num}
-                className="grid gap-2 px-6 py-5 sm:grid-cols-[56px_220px_1fr] sm:items-baseline"
-              >
-                <span className="font-mono-code tabular text-xs text-[#717780]">
-                  {step.num}
-                </span>
-                <span className="text-sm font-medium text-[#1A1D1F]">
-                  {step.title}
-                </span>
-                <p className="text-sm leading-[1.55] text-[#525860]">
-                  {step.detail}
+          {/* Clean Bottom Trust Callout */}
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white bg-white/85 p-6 shadow-sm shadow-blue-500/10 backdrop-blur-xl">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                <ShieldCheck className="h-5 w-5" strokeWidth={1.85} />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 sm:text-lg">
+                  Fair, private, and checked by real people
+                </h3>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  Farmer names and phone numbers stay private, records stay safe
+                  {claimsCount !== null
+                    ? `, and ${claimsCount} claims are tracked right now.`
+                    : "."}
                 </p>
               </div>
-            ))}
+            </div>
+
+            <Link
+              href="/governance"
+              className="flex items-center gap-1.5 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-bold text-white shadow-[inset_2px_2px_5px_0px_rgba(0,0,0,0.5),inset_-2px_-2px_6px_1px_rgba(80,78,78,0.5)] transition hover:bg-black"
+            >
+              <span>How We Keep It Safe</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={2} />
+            </Link>
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

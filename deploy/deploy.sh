@@ -84,7 +84,7 @@ gcloud run deploy floodclaim-web --image="${IMG}/web:${TAG}" --region="$REGION" 
   --service-account="$RUNTIME_SA" --memory=1Gi --cpu=1 --timeout=300 \
   --min-instances=1 --max-instances=3 \
   --add-cloudsql-instances="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}" \
-  --set-env-vars="EE_SERVICE_URL=${EE_URL},DEMO_MODE=${DEMO_MODE:-live},AGENT_MODE=llm,GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash},REQUIRE_CROP_CONFIRMED=true,ALLOW_DEV_SEED=true" \
+  --set-env-vars="EE_SERVICE_URL=${EE_URL},DEMO_MODE=${DEMO_MODE:-live},AGENT_MODE=llm,GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite},REQUIRE_CROP_CONFIRMED=true,ALLOW_DEV_SEED=true" \
   --set-secrets="DATABASE_URL=DATABASE_URL:latest,AUTH_SECRET=AUTH_SECRET:latest,HASH_SALT=HASH_SALT:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest,EE_SERVICE_KEY=EE_SERVICE_KEY:latest" \
   --allow-unauthenticated --quiet
 WEB_URL=$(gcloud run services describe floodclaim-web --region="$REGION" --format='value(status.url)')

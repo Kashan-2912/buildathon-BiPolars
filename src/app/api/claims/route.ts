@@ -1,10 +1,19 @@
 import { NextRequest } from "next/server";
 import { getDb, getSystemFlag } from "@/lib/db/client";
 import { ensureSeeded } from "@/lib/seed/seed";
-import { createClaimToken } from "@/lib/auth/session";
+import { createClaimToken, getFarmerSessionFromRequest } from "@/lib/auth/session";
+import { ensureFarmerAccountTables } from "@/lib/db/farmer-accounts";
 import { saveEvidenceBlob } from "@/lib/storage/blobs";
 import { sha256Hex } from "@/lib/audit/action-log";
+import { normalizeAudioMimeType } from "@/lib/ai/gemini";
 import { apiError, bytesToBase64, sanitizeFilename } from "@/lib/api/http";
+import {
+  ALLOWED_AUDIO_MIMES,
+  ALLOWED_PHOTO_MIMES,
+  MAX_AUDIO_BYTES,
+  MAX_TEXT_LENGTH,
+  parseValidCoordinates,
+} from "@/lib/validation/validators";
 import { toolIntakeParse } from "@/lib/tools/intake_parse";
 import { toolRequestMore } from "@/lib/tools/request_more";
 import { runClaimOrchestrator } from "@/lib/agent/orchestrator";
@@ -44,18 +53,31 @@ export async function POST(req: NextRequest) {
       : undefined;
     autoRun = String(form.get("auto_run") || "") === "true";
 
-    const latRaw = form.get("lat");
-    const lngRaw = form.get("lng");
-    if (latRaw && lngRaw && !isNaN(Number(latRaw)) && !isNaN(Number(lngRaw))) {
-      browserLat = Number(latRaw);
-      browserLng = Number(lngRaw);
+    const coordCheck = parseValidCoordinates(form.get("lat"), form.get("lng"));
+    if (!coordCheck.ok) {
+      return apiError(422, "INVALID_COORDINATES", coordCheck.reason);
+    }
+    if (coordCheck.value) {
+      browserLat = coordCheck.value.lat;
+      browserLng = coordCheck.value.lng;
     }
 
     const audioFile = form.get("audio");
     if (audioFile instanceof File && audioFile.size > 0) {
+      if (audioFile.size > MAX_AUDIO_BYTES) {
+        return apiError(422, "AUDIO_TOO_LARGE", "Voice note must be <= 15 MB.");
+      }
+      const normAudioMime = normalizeAudioMimeType(audioFile.type || "audio/webm");
+      if (!ALLOWED_AUDIO_MIMES.has(normAudioMime)) {
+        return apiError(
+          422,
+          "UNSUPPORTED_AUDIO_TYPE",
+          `Audio format "${normAudioMime}" is not supported.`
+        );
+      }
       const buf = new Uint8Array(await audioFile.arrayBuffer());
       audioBase64 = bytesToBase64(buf);
-      audioMimeType = audioFile.type || "audio/webm";
+      audioMimeType = normAudioMime;
     }
 
     const files = form.getAll("photos");
@@ -71,9 +93,17 @@ export async function POST(req: NextRequest) {
         if (f.size > THRESHOLDS.photo_check.max_file_size_bytes) {
           return apiError(422, "FILE_TOO_LARGE", "Each photo must be <= 10 MB.");
         }
+        const photoMime = (f.type || "image/jpeg").toLowerCase();
+        if (!ALLOWED_PHOTO_MIMES.has(photoMime)) {
+          return apiError(
+            422,
+            "UNSUPPORTED_FILE_TYPE",
+            `File type "${photoMime}" is not allowed. Use JPEG, PNG, or WebP.`
+          );
+        }
         uploadedPhotos.push({
           bytes: new Uint8Array(await f.arrayBuffer()),
-          mimeType: f.type || "image/jpeg",
+          mimeType: photoMime,
           name: sanitizeFilename(f.name),
         });
       }
@@ -88,17 +118,42 @@ export async function POST(req: NextRequest) {
     text = typeof json.text === "string" ? json.text : "";
     audioBase64 = typeof json.audio_base64 === "string" ? json.audio_base64 : undefined;
     audioMimeType =
-      typeof json.audio_mime_type === "string" ? json.audio_mime_type : undefined;
+      typeof json.audio_mime_type === "string"
+        ? normalizeAudioMimeType(json.audio_mime_type)
+        : undefined;
+    if (audioBase64 && audioMimeType && !ALLOWED_AUDIO_MIMES.has(audioMimeType)) {
+      return apiError(
+        422,
+        "UNSUPPORTED_AUDIO_TYPE",
+        `Audio format "${audioMimeType}" is not supported.`
+      );
+    }
+    const coordCheck = parseValidCoordinates(json.lat, json.lng);
+    if (!coordCheck.ok) {
+      return apiError(422, "INVALID_COORDINATES", coordCheck.reason);
+    }
+    if (coordCheck.value) {
+      browserLat = coordCheck.value.lat;
+      browserLng = coordCheck.value.lng;
+    }
     farmerIdentifier =
       typeof json.farmer_identifier === "string" ? json.farmer_identifier : undefined;
     autoRun = json.auto_run === true;
   }
 
-  if (!text.trim() && !audioBase64) {
+  if (text.length > MAX_TEXT_LENGTH) {
+    return apiError(
+      422,
+      "TEXT_TOO_LONG",
+      `Claim message must be <= ${MAX_TEXT_LENGTH} characters.`
+    );
+  }
+
+  if (!text.trim() && !audioBase64 && (browserLat === null || browserLng === null)) {
     return apiError(
       422,
       "EMPTY_CLAIM_INPUT",
-      "Provide Urdu/English claim text or an audio voice note."
+      "Provide Urdu/English claim text, location coordinates, or an audio voice note."
     );
   }
 
@@ -114,15 +169,22 @@ export async function POST(req: NextRequest) {
     [claimId, claimCode, now, now]
   );
 
+  const inboundContent =
+    text.trim() ||
+    (audioBase64
+      ? "Voice note submitted"
+      : `Location shared: ${browserLat}, ${browserLng}`);
+
+  const inboundMsgId = crypto.randomUUID();
   // Store inbound farmer message
   await db.run(
     `INSERT INTO messages (id, claim_id, direction, channel, template_id, content, content_en, audio_ref, created_at)
      VALUES (?, ?, 'inbound', 'chat', NULL, ?, ?, ?, ?)`,
     [
-      crypto.randomUUID(),
+      inboundMsgId,
       claimId,
-      text.trim() || "Voice note submitted",
-      text.trim() || "Voice note submitted",
+      inboundContent,
+      inboundContent,
       audioBase64 ? `voice/${claimId}` : null,
       now,
     ]
@@ -155,15 +217,39 @@ export async function POST(req: NextRequest) {
 
   const claimToken = await createClaimToken(claimId);
 
+  const farmerSession = await getFarmerSessionFromRequest(req);
+  if (farmerSession) {
+    await ensureFarmerAccountTables(db);
+    await db.run(
+      "INSERT OR IGNORE INTO farmer_account_claims (account_id, claim_id, claim_token, created_at) VALUES (?, ?, ?, ?)",
+      [farmerSession.account_id, claimId, claimToken, now]
+    );
+  }
+
+  const intakeText =
+    browserLat !== null && browserLng !== null && uploadedPhotos.length === 0
+      ? `${text} [GPS: ${browserLat}, ${browserLng}]`.trim()
+      : text;
+
   const intakeEnv = await toolIntakeParse(db, {
     session_claim_id: claimId,
-    text,
+    text: intakeText,
     audio_base64: audioBase64,
     audio_mime_type: audioMimeType,
     farmer_identifier: farmerIdentifier,
   });
 
   const intake = intakeEnv.data!;
+  if (audioBase64 && intake.transcript && intake.transcript.trim()) {
+    const displayed = text.trim()
+      ? `${text.trim()}\n[Voice] ${intake.transcript.trim()}`
+      : intake.transcript.trim();
+    await db.run(
+      "UPDATE messages SET content = ?, content_en = ? WHERE id = ?",
+      [displayed, displayed, inboundMsgId]
+    );
+  }
+
   let echoMessage: { ur: string; en: string; template_id: string } | null = null;
   let orchestratorResult = null;
 
@@ -172,6 +258,11 @@ export async function POST(req: NextRequest) {
       claim_id: claimId,
       missing: intake.missing,
       attempt: 1,
+      latest_user_message: intake.transcript || text.trim() || "",
+      injection_detected: Boolean(intake.injection_detected),
+      had_audio: Boolean(audioBase64),
+      audio_transcript_failed: Boolean(audioBase64 && !intake.transcript && !text.trim()),
+      validation_notes: (intake.ambiguities ?? []).map((a) => a.note),
     });
     const lastMsg = await db.get<{
       template_id: string;

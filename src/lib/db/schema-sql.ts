@@ -170,6 +170,24 @@ CREATE TABLE IF NOT EXISTS system_flags (
   value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS farmer_accounts (
+  id TEXT PRIMARY KEY,
+  farmer_id TEXT NOT NULL REFERENCES farmers(id),
+  display_name TEXT NOT NULL,
+  phone_masked TEXT NOT NULL,
+  phone_hash TEXT NOT NULL UNIQUE,
+  pin_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS farmer_account_claims (
+  account_id TEXT NOT NULL,
+  claim_id TEXT NOT NULL,
+  claim_token TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (account_id, claim_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_claims_route ON claims(route);
 CREATE INDEX IF NOT EXISTS idx_claims_status ON claims(status);
 CREATE INDEX IF NOT EXISTS idx_claims_plot ON claims(plot_id, loss_date);

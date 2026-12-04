@@ -17,7 +17,7 @@ After every monsoon flood, Pakistani smallholders wait weeks to months for crop 
 - **Safety:** fraud signals such as reused photos, GPS mismatch, a dry plot on radar or duplicate claims are caught automatically. The 3 seeded fraud claims are never fast-tracked.
 
 ## Agentic tech used (Use of Agents)
-- **A single, well-built tool-using agent:** Gemini 2.5 Flash plans the next step inside a state machine (INTAKE → ANALYSIS → RECONCILE → SCORE → DOSSIER). Each state only allows certain tools, and guards block any call outside the list.
+- **A single, well-built tool-using agent:** Gemini 3.5 Flash Lite plans the next step inside a state machine (INTAKE → ANALYSIS → RECONCILE → SCORE → DOSSIER). Each state only allows certain tools, and guards block any call outside the list.
 - **11 deterministic tools:** intake_parse, get_plot, photo_check, flood_mask, cultivation_check, policy_rules, fraud_score, conflicts, build_dossier, request_more, notify_farmer.
 - **Multimodal:**
   - **Voice:** Urdu voice-note intake (Gemini audio).
@@ -55,3 +55,12 @@ Record the screen with OBS or Loom at 1080p and narrate live.
 | 2:30 | Architecture slide (Gemini agent + Earth Engine → AWS EC2: Next.js, ee-service, Postgres) | "Gemini runs the agent, Earth Engine supplies the radar, and it is deployed with a real database. Minutes instead of months." |
 
 **Tip:** before recording, run the live claim once so the radar result is cached. That way the video doesn't wait on Earth Engine, which takes 20 to 60 seconds.
+
+---
+
+## Staff & Judge Credentials (`/adjuster`)
+- **Farmer Portal (`/farmer`):** Open self-signup with **Name + Mobile Number + 4-digit PIN** (no email needed; zero links to staff/adjuster portal).
+- **Staff / Adjuster Portal (`/adjuster`):** Internal provisioned staff accounts only:
+  1. `adjuster@floodclaim.pk` / `adjuster123` (**Amina Tariq**, Adjuster)
+  2. `senior.adjuster@floodclaim.pk` / `senior123` (**Tariq Mehmood**, Senior Adjuster)
+  3. `admin@floodclaim.pk` / `admin123` (**Usman Majeed**, Admin — includes stop switch & mode controls)

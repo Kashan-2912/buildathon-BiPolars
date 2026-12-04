@@ -1,5 +1,9 @@
 import { ClaimState } from "@/lib/schemas/tools";
-import { renderTemplate } from "@/lib/schemas/templates";
+import {
+  missingSlotToEnglishLabel,
+  missingSlotToUrduLabel,
+  renderTemplate,
+} from "@/lib/schemas/templates";
 
 /**
  * GR-1: Allow-list per state, enforced in code (not in prompt).
@@ -80,15 +84,27 @@ export function renderStatusFromDbState(params: {
     case "PAUSED":
       return renderTemplate("T-STATUS-PAUSED", { code });
     case "PARKED":
-      return renderTemplate("T-OUT-PARKED", {
+    case "NEEDS_INFO": {
+      const missingUr =
+        params.missing_slots.map(missingSlotToUrduLabel).join("، ") ||
+        "مطلوبہ معلومات";
+      const missingEn =
+        params.missing_slots.map(missingSlotToEnglishLabel).join(", ") ||
+        "required details";
+      const renderedUr = renderTemplate("T-OUT-PARKED", {
         code,
-        missing: params.missing_slots.join(", ") || "required evidence",
+        missing: missingUr,
       });
-    case "NEEDS_INFO":
-      return renderTemplate("T-OUT-PARKED", {
+      const renderedEn = renderTemplate("T-OUT-PARKED", {
         code,
-        missing: params.missing_slots.join(", ") || "required details",
+        missing: missingEn,
       });
+      return {
+        template_id: renderedUr.template_id,
+        ur: renderedUr.ur,
+        en: renderedEn.en,
+      };
+    }
     case "AWAITING_HUMAN":
     case "DOSSIER":
       return renderTemplate("T-STATUS-AWAITING_HUMAN", { code });

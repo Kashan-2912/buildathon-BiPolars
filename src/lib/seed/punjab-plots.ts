@@ -209,8 +209,8 @@ export function generatePunjabDataset(): {
       sum_insured: 180000 + (i % 5) * 30000,
       deductible_pct: 0.1,
       perils: ["flood", "heavy_rain"],
-      start_date: "2025-05-01",
-      end_date: isExpired ? "2025-08-01" : "2025-11-30",
+      start_date: isExpired ? "2025-05-01" : "2022-01-01",
+      end_date: isExpired ? "2025-08-01" : "2026-12-31",
       status: isExpired ? "expired" : "active",
     });
 

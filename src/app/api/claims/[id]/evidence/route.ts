@@ -5,14 +5,11 @@ import { saveEvidenceBlob } from "@/lib/storage/blobs";
 import { sha256Hex, appendActionLog } from "@/lib/audit/action-log";
 import { apiError, sanitizeFilename } from "@/lib/api/http";
 import { THRESHOLDS } from "@/config/thresholds";
-
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "application/pdf",
-  "text/plain",
-]);
+import {
+  ALLOWED_PHOTO_MIMES,
+  ALLOWED_TENANCY_MIMES,
+  parseValidCoordinates,
+} from "@/lib/validation/validators";
 
 export async function POST(
   req: NextRequest,
@@ -37,12 +34,11 @@ export async function POST(
   const evidenceType: "photo" | "tenancy_doc" =
     evidenceTypeRaw === "tenancy_doc" ? "tenancy_doc" : "photo";
 
-  const latRaw = form.get("lat");
-  const lngRaw = form.get("lng");
-  const browserGps =
-    latRaw && lngRaw && !isNaN(Number(latRaw)) && !isNaN(Number(lngRaw))
-      ? { lat: Number(latRaw), lng: Number(lngRaw) }
-      : null;
+  const coordCheck = parseValidCoordinates(form.get("lat"), form.get("lng"));
+  if (!coordCheck.ok) {
+    return apiError(422, "INVALID_COORDINATES", coordCheck.reason);
+  }
+  const browserGps = coordCheck.value;
 
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const altFiles = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
@@ -76,12 +72,14 @@ export async function POST(
     if (f.size > THRESHOLDS.photo_check.max_file_size_bytes) {
       return apiError(422, "FILE_TOO_LARGE", `File ${f.name} exceeds 10 MB.`);
     }
-    const mime = f.type || "image/jpeg";
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
+    const mime = (f.type || "image/jpeg").toLowerCase();
+    const allowedSet =
+      evidenceType === "tenancy_doc" ? ALLOWED_TENANCY_MIMES : ALLOWED_PHOTO_MIMES;
+    if (!allowedSet.has(mime)) {
       return apiError(
         422,
         "UNSUPPORTED_FILE_TYPE",
-        `File type "${mime}" is not allowed. Use JPEG or PNG.`
+        `File type "${mime}" is not allowed for ${evidenceType}.`
       );
     }
 

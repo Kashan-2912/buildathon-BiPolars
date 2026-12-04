@@ -95,4 +95,46 @@ describe("ee-service integration (mocked HTTP)", () => {
     expect(out.source).toBe("precomputed");
     db.close();
   });
+
+  it("returns explicit low-confidence no-imagery result on 422 NO_IMAGERY without faking cache data", async () => {
+    vi.stubEnv("EE_SERVICE_URL", "https://ee.example.run.app");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ detail: { code: "NO_IMAGERY", message: "no post scene" } }),
+            { status: 422, headers: { "Content-Type": "application/json" } }
+          )
+      )
+    );
+
+    const db = await createTestDb();
+    await seedDatabase(db);
+    const plot = await firstPlot(db);
+
+    const out = await runFloodMaskAnalysis(db, {
+      plot_id: plot.id,
+      geom_geojson: plot.geom,
+      area_ha: plot.area_ha,
+      loss_date: "2016-05-22",
+      mode: "live",
+    });
+
+    expect(out.source).toBe("live");
+    expect(out.confidence).toBe("low");
+    expect(out.valid_pixel_share).toBe(0);
+    expect(out.pre.dates).toEqual([]);
+    expect(out.post.dates).toEqual([]);
+    expect(out.limitations[0]).toContain("No Sentinel-1 satellite pass was available");
+
+    const cult = await runCultivationCheck(db, {
+      plot_id: plot.id,
+      loss_date: "2016-05-22",
+    });
+    expect(cult.status).toBe("not_assessed");
+    expect(cult.vh_series).toEqual([]);
+
+    db.close();
+  });
 });

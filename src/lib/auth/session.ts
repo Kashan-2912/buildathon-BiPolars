@@ -1,7 +1,9 @@
 import { DbClient } from "@/lib/db/client";
+import { ensureFarmerAccountTables } from "@/lib/db/farmer-accounts";
 import { appendActionLog, sha256Hex } from "@/lib/audit/action-log";
 
 export const SESSION_COOKIE_NAME = "fc_session";
+export const FARMER_COOKIE_NAME = "fc_farmer_session";
 
 function getAuthSecret(): string {
   return process.env.AUTH_SECRET || "dev-flood-claim-secret-change-in-prod";
@@ -92,6 +94,54 @@ export async function verifySessionToken(
   } catch {
     return null;
   }
+}
+
+export interface FarmerSessionUser {
+  account_id: string;
+  farmer_id: string;
+  display_name: string;
+  phone_masked: string;
+  exp: number;
+}
+
+export async function createFarmerSessionToken(
+  farmer: Omit<FarmerSessionUser, "exp">
+): Promise<string> {
+  const payload: FarmerSessionUser = {
+    ...farmer,
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+  };
+  const encoded = toBase64Url(JSON.stringify(payload));
+  const sig = await hmacSign(`farmer:${encoded}`);
+  return `fm_${encoded}.${sig}`;
+}
+
+export async function verifyFarmerSessionToken(
+  token: string | undefined | null
+): Promise<FarmerSessionUser | null> {
+  if (!token || !token.startsWith("fm_") || !token.includes(".")) return null;
+  const body = token.slice(3);
+  const [encoded, sig] = body.split(".");
+  if (!encoded || !sig) return null;
+  const expectedSig = await hmacSign(`farmer:${encoded}`);
+  if (sig !== expectedSig) return null;
+  try {
+    const parsed = JSON.parse(fromBase64Url(encoded)) as FarmerSessionUser;
+    if (!parsed.exp || parsed.exp < Date.now()) return null;
+    if (!parsed.account_id || !parsed.farmer_id) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function getFarmerSessionFromRequest(
+  req: Request
+): Promise<FarmerSessionUser | null> {
+  const cookieHeader = req.headers.get("cookie");
+  const cookieToken = extractCookie(cookieHeader, FARMER_COOKIE_NAME);
+  if (!cookieToken) return null;
+  return verifyFarmerSessionToken(cookieToken);
 }
 
 export async function createClaimToken(claimId: string): Promise<string> {
@@ -234,8 +284,24 @@ export async function requireClaimScope(
 ): Promise<{ ok: true } | { response: Response }> {
   const token = extractClaimTokenFromRequest(req);
   const check = await verifyClaimToken(token, claimId);
-  if (!check.valid) {
-    await appendActionLog(db, {
+  if (check.valid) {
+    return { ok: true };
+  }
+
+  // Also allow signed-in farmer accounts accessing a claim linked to their account
+  const farmer = await getFarmerSessionFromRequest(req);
+  if (farmer) {
+    await ensureFarmerAccountTables(db);
+    const owned = await db.get<{ claim_id: string }>(
+      "SELECT claim_id FROM farmer_account_claims WHERE account_id = ? AND claim_id = ?",
+      [farmer.account_id, claimId]
+    );
+    if (owned) {
+      return { ok: true };
+    }
+  }
+
+  await appendActionLog(db, {
       actor_type: "system",
       actor_id: "scope_guard",
       action: "claim_scope_violation",
@@ -259,5 +325,3 @@ export async function requireClaimScope(
       ),
     };
   }
-  return { ok: true };
-}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidCalendarDate } from "@/lib/validation/validators";
 import { ConfidenceSchema } from "./envelope";
 
 export const ClaimStateSchema = z.enum([
@@ -51,7 +52,10 @@ export const IntakeParseOutputSchema = z.object({
   farmer_hash: z.string(),
   plot_code: z.string().nullable(),
   crop: z.string().nullable(),
-  loss_date: z.string().nullable(),
+  loss_date: z
+    .string()
+    .refine(isValidCalendarDate, "Valid ISO calendar date YYYY-MM-DD required")
+    .nullable(),
   description: z.string(),
   missing: z.array(MissingSlotSchema),
   ambiguities: z.array(
@@ -143,7 +147,9 @@ export type PhotoCheckOutput = z.infer<typeof PhotoCheckOutputSchema>;
 // 4. flood_mask
 export const FloodMaskInputSchema = z.object({
   plot_id: z.string().min(1),
-  loss_date: z.string().min(1),
+  loss_date: z
+    .string()
+    .refine(isValidCalendarDate, "Valid ISO calendar date YYYY-MM-DD required"),
   mode: z.enum(["cached", "live"]),
 });
 export type FloodMaskInput = z.infer<typeof FloodMaskInputSchema>;
@@ -176,7 +182,9 @@ export type FloodMaskOutput = z.infer<typeof FloodMaskOutputSchema>;
 // 5. cultivation_check
 export const CultivationCheckInputSchema = z.object({
   plot_id: z.string().min(1),
-  loss_date: z.string().min(1),
+  loss_date: z
+    .string()
+    .refine(isValidCalendarDate, "Valid ISO calendar date YYYY-MM-DD required"),
 });
 export type CultivationCheckInput = z.infer<typeof CultivationCheckInputSchema>;
 
@@ -276,6 +284,12 @@ export const RequestMoreInputSchema = z.object({
   claim_id: z.string().min(1),
   missing: z.array(MissingSlotSchema).min(1),
   attempt: z.number().int().min(1),
+  latest_user_message: z.string().optional(),
+  injection_detected: z.boolean().optional(),
+  had_audio: z.boolean().optional(),
+  audio_transcript_failed: z.boolean().optional(),
+  made_progress: z.boolean().optional(),
+  validation_notes: z.array(z.string()).optional(),
 });
 export type RequestMoreInput = z.infer<typeof RequestMoreInputSchema>;
 

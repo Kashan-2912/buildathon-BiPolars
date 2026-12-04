@@ -163,6 +163,12 @@ export async function toolBuildDossier(
           fraudScore: fraudEnv?.data?.score ?? 0,
           route: routing.route,
           eligible: policyEnv?.data?.eligible ?? false,
+          noSatelliteImagery: Boolean(
+            floodEnv?.data &&
+              floodEnv.data.valid_pixel_share === 0 &&
+              floodEnv.data.pre.dates.length === 0
+          ),
+          lossDate: claim.loss_date,
           conflicts,
           evidenceRefs: {
             intake: intakeEnv?.evidence_ref,

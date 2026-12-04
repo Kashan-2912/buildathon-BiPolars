@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getDb, getSystemFlag } from "@/lib/db/client";
 import { ensureSeeded } from "@/lib/seed/seed";
 import { verifyActionLogChain } from "@/lib/audit/action-log";
+import { getGeminiModel } from "@/lib/ai/gemini";
 
 export async function GET(_req: NextRequest) {
   const db = await getDb();
@@ -25,7 +26,7 @@ export async function GET(_req: NextRequest) {
     database: "connected",
     gemini: {
       configured: Boolean(process.env.GEMINI_API_KEY),
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      model: getGeminiModel(),
       effective_mode: process.env.GEMINI_API_KEY && agentMode === "llm" ? "llm" : "deterministic",
     },
     earth_engine: {

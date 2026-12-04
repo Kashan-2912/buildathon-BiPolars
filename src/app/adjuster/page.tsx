@@ -1,40 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { AppNav } from "@/components/AppNav";
+import { CorbelShell } from "@/components/CorbelThemeProvider";
 import {
-  PauseCircle,
-  PlayCircle,
-  RefreshCw,
-  LogOut,
-  ArrowRight,
-  Lock,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+  CorbelAdjusterDashboard,
+  type CorbelAdjusterClaim,
+} from "@/components/ui/corbel-adjuster-dashboard";
+import { FadeIn } from "@/components/ui/MotionPrimitives";
+import { AlertCircle, Loader2, Lock, ShieldCheck } from "lucide-react";
 
 interface UserInfo {
   id: string;
   name: string;
   role: "adjuster" | "admin";
   email: string;
-}
-
-interface QueueItem {
-  id: string;
-  claim_code: string;
-  farmer_masked: string;
-  plot_code: string;
-  district: string;
-  crop: string;
-  loss_date: string | null;
-  flooded_pct: number | null;
-  fraud_score: number | null;
-  conflicts_count: number;
-  route: "fast_track" | "standard" | "field_verification" | "parked";
-  status: string;
-  created_at: string;
 }
 
 interface QueuePayload {
@@ -45,32 +26,122 @@ interface QueuePayload {
     parked: number;
   };
   total: number;
-  claims: QueueItem[];
+  claims: CorbelAdjusterClaim[];
 }
 
-const ROUTE_TABS: Array<{
-  key: "fast_track" | "standard" | "field_verification" | "parked";
-  label: string;
-  dotColor: string;
-}> = [
-  { key: "fast_track", label: "Fast-track", dotColor: "bg-[#166534]" },
-  { key: "standard", label: "Standard review", dotColor: "bg-[#0F5C7A]" },
-  { key: "field_verification", label: "Field verification", dotColor: "bg-[#B42318]" },
-  { key: "parked", label: "Parked", dotColor: "bg-[#9A5B13]" },
-];
+function AdjusterWorkspaceSkeleton() {
+  return (
+    <CorbelShell>
+      <div className="relative min-h-screen" aria-busy="true" aria-label="Loading adjuster console">
+        {/* Top bar */}
+        <header className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 pt-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="cb-skeleton h-10 w-10 rounded-xl" />
+            <div className="space-y-1.5">
+              <div className="cb-skeleton h-3.5 w-36 rounded-full" />
+              <div className="cb-skeleton h-2.5 w-24 rounded-full" />
+            </div>
+          </div>
+          <div className="hidden items-center gap-2 md:flex">
+            <div className="cb-skeleton h-10 w-72 rounded-full" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="cb-skeleton h-9 w-24 rounded-full" />
+            <div className="cb-skeleton h-9 w-9 rounded-full" />
+          </div>
+        </header>
+
+        <div className="mx-auto flex max-w-[1440px] gap-5 px-4 pb-10 pt-6 sm:px-6">
+          {/* Dock rail */}
+          <div className="hidden lg:block">
+            <div className="cb-pane flex flex-col items-center gap-3 rounded-full p-2.5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="cb-skeleton h-10 w-10 rounded-full" />
+              ))}
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-5">
+            {/* Title + filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="cb-skeleton h-9 w-56 rounded-xl" />
+              <div className="cb-skeleton h-9 w-40 rounded-full" />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="cb-skeleton h-10 w-72 rounded-full" />
+              <div className="flex gap-2">
+                <div className="cb-skeleton h-10 w-28 rounded-full" />
+                <div className="cb-skeleton h-10 w-32 rounded-full" />
+              </div>
+            </div>
+
+            {/* KPI tiles */}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="cb-pane space-y-3 p-5">
+                  <div className="cb-skeleton h-3 w-28 rounded-full" />
+                  <div className="cb-skeleton h-8 w-24 rounded-lg" />
+                  <div className="cb-skeleton h-5 w-20 rounded-full" />
+                </div>
+              ))}
+            </div>
+
+            {/* Gauge + chart */}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="cb-pane flex flex-col items-center gap-4 p-6 lg:col-span-5">
+                <div className="cb-skeleton h-3.5 w-40 rounded-full" />
+                <div className="cb-skeleton h-36 w-64 rounded-t-full" />
+                <div className="cb-skeleton h-3 w-48 rounded-full" />
+              </div>
+              <div className="cb-pane space-y-4 p-6 lg:col-span-7">
+                <div className="flex items-center justify-between">
+                  <div className="cb-skeleton h-3.5 w-48 rounded-full" />
+                  <div className="cb-skeleton h-8 w-36 rounded-full" />
+                </div>
+                <div className="flex h-44 items-end gap-3">
+                  {[55, 30, 78, 42, 66, 25, 70, 48, 35, 60].map((h, i) => (
+                    <div
+                      key={i}
+                      className="cb-skeleton flex-1 rounded-t-lg"
+                      style={{ height: `${h}%` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Table rows */}
+            <div className="cb-pane space-y-3 p-5">
+              <div className="cb-skeleton h-3.5 w-36 rounded-full" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="cb-skeleton h-9 w-9 rounded-full" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="cb-skeleton h-3 w-1/3 rounded-full" />
+                    <div className="cb-skeleton h-2.5 w-1/4 rounded-full" />
+                  </div>
+                  <div className="cb-skeleton h-6 w-20 rounded-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </CorbelShell>
+  );
+}
 
 export default function AdjusterQueuePage() {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [email, setEmail] = useState("adjuster@floodclaim.pk");
-  const [password, setPassword] = useState("adjuster123");
+  const [signingIn, setSigningIn] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [queue, setQueue] = useState<QueuePayload | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "all" | "fast_track" | "standard" | "field_verification" | "parked"
-  >("all");
   const [loadingQueue, setLoadingQueue] = useState(false);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
 
   const [flags, setFlags] = useState<{
     agent_enabled: boolean;
@@ -100,6 +171,7 @@ export default function AdjusterQueuePage() {
       }
     } finally {
       setLoadingQueue(false);
+      setWorkspaceReady(true);
     }
   }, []);
 
@@ -116,25 +188,36 @@ export default function AdjusterQueuePage() {
   }, [loadWorkspace]);
 
   async function doLogin(loginEmail: string, loginPass: string) {
-    setLoginError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: loginEmail, password: loginPass }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setLoginError(json?.error?.message || "Login failed");
+    if (!loginEmail.trim() || !loginPass) {
+      setLoginError("Please enter both email and password.");
       return;
     }
-    setUser(json.user);
-    await loadWorkspace();
+    setLoginError(null);
+    setSigningIn(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPass }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setLoginError(json?.error?.message || "Login failed");
+        return;
+      }
+      setUser(json.user);
+      await loadWorkspace();
+    } finally {
+      setSigningIn(false);
+    }
   }
 
   async function logout() {
     await fetch("/api/auth/me", { method: "POST" });
     setUser(null);
     setQueue(null);
+    setWorkspaceReady(false);
+    setActionMsg(null);
   }
 
   async function toggleStopSwitch() {
@@ -203,347 +286,140 @@ export default function AdjusterQueuePage() {
   }
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
-        <AppNav />
-        <div className="mx-auto max-w-md p-12 text-center text-sm text-[#717780]">
-          Checking adjuster session...
-        </div>
-      </div>
-    );
+    return <AdjusterWorkspaceSkeleton />;
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
+      <CorbelShell>
         <AppNav />
-        <main className="mx-auto max-w-sm px-6 py-14 enter-fade">
-          <div className="rounded-2xl border border-[#1A1D1F]/10 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-5">
-            <div className="flex items-center gap-2.5">
-              <Lock className="h-4 w-4 text-[#0F5C7A]" strokeWidth={1.5} />
-              <h1 className="text-lg font-medium text-[#1A1D1F]">
-                Adjuster sign in
-              </h1>
-            </div>
-            <p className="text-xs leading-relaxed text-[#525860]">
-              Every payout decision and route override requires an authenticated named adjuster.
-            </p>
 
-            {loginError && (
-              <div className="rounded-lg border border-[#B42318]/20 bg-[#B42318]/5 px-3 py-2 text-xs font-medium text-[#B42318]">
-                {loginError}
+        <main className="mx-auto max-w-md px-5 py-16">
+          <FadeIn y={12}>
+            <div className="cb-pane overflow-hidden rounded-[26px]">
+              <div className="cb-ocean rounded-none border-b border-[var(--cb-line)] px-6 py-6">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold">
+                    <span
+                      className="cb-ping relative inline-block h-2.5 w-2.5 rounded-full bg-[var(--cb-up)] text-[var(--cb-up)]"
+                      aria-hidden="true"
+                    />
+                    <span>Staff Auth Gate</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 font-mono-code text-[10px] font-semibold">
+                    <ShieldCheck className="h-3 w-3" />
+                    RBAC
+                  </span>
+                </div>
+                <h1 className="mt-3.5 text-xl font-bold tracking-tight">
+                  Staff &amp; Adjuster Sign In
+                </h1>
+                <p className="mt-1.5 text-xs leading-relaxed opacity-85">
+                  Authorized insurer adjusters and administrators only. Every payout decision
+                  and route override requires provisioned staff credentials.
+                </p>
               </div>
-            )}
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-[#525860]">Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-[#1A1D1F]/15 bg-[#F7F5F0] px-3 text-sm text-[#1A1D1F]"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[#525860]">Password</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-[#1A1D1F]/15 bg-[#F7F5F0] px-3 text-sm text-[#1A1D1F]"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => doLogin(email, password)}
-                className="h-10 w-full rounded-lg bg-[#0F5C7A] text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0B4A63]"
-              >
-                Sign in
-              </button>
-            </div>
+              <div className="space-y-4 p-6">
+                <AnimatePresence>
+                  {loginError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      className="flex items-start gap-2 rounded-[14px] bg-[var(--cb-down-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--cb-down)]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{loginError}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-            <div className="border-t border-[#1A1D1F]/10 pt-4 space-y-2">
-              <div className="text-xs text-[#717780]">Demo accounts</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => doLogin("adjuster@floodclaim.pk", "adjuster123")}
-                  className="h-9 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#EAE6DD]"
-                >
-                  Amina Tariq (Adjuster)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => doLogin("admin@floodclaim.pk", "admin123")}
-                  className="h-9 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#EAE6DD]"
-                >
-                  Usman Majeed (Admin)
-                </button>
+                <div className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="staff-email"
+                      className="block text-xs font-semibold text-[var(--cb-text)]"
+                    >
+                      Staff email
+                    </label>
+                    <input
+                      id="staff-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      placeholder="name@floodclaim.pk"
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="cb-input mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="staff-password"
+                      className="block text-xs font-semibold text-[var(--cb-text)]"
+                    >
+                      Password
+                    </label>
+                    <input
+                      id="staff-password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      placeholder="Enter staff password"
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && email.trim() && password) {
+                          doLogin(email, password);
+                        }
+                      }}
+                      className="cb-input mt-1.5"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={() => doLogin(email, password)}
+                    className="cb-btn cb-btn-ink w-full cursor-pointer"
+                  >
+                    {signingIn ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Signing in...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>Sign in</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </FadeIn>
         </main>
-      </div>
+      </CorbelShell>
     );
   }
 
-  const visibleClaims =
-    queue?.claims.filter((c) => activeTab === "all" || c.route === activeTab) ?? [];
+  if (!queue && !workspaceReady) {
+    return <AdjusterWorkspaceSkeleton />;
+  }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#1A1D1F]">
-      <AppNav />
-
-      <main className="mx-auto max-w-[1440px] px-6 py-6 space-y-5 enter-fade">
-        {/* Top Controls Bar */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1A1D1F]/10 bg-white px-5 py-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-medium tracking-[-0.01em] text-[#1A1D1F]">
-                Claims adjuster queue
-              </h1>
-              <span className="font-mono-code text-xs text-[#717780]">
-                {user.name} · {user.role}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-[#525860]">
-              Evidence fused across farmer intake, photo forensics, Sentinel-1 SAR, and policy rules
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleStopSwitch}
-              className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ${
-                flags.agent_enabled
-                  ? "border-[#1A1D1F]/12 bg-[#F7F5F0] text-[#1A1D1F] hover:bg-[#EAE6DD]"
-                  : "border-[#B42318] bg-[#B42318] text-white"
-              }`}
-            >
-              {flags.agent_enabled ? (
-                <>
-                  <PauseCircle className="h-4 w-4 text-[#166534]" strokeWidth={1.5} />
-                  <span>Stop switch: Armed</span>
-                </>
-              ) : (
-                <>
-                  <PlayCircle className="h-4 w-4" strokeWidth={1.5} />
-                  <span>Stop switch: Paused</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                toggleMode({
-                  demo_mode: flags.demo_mode === "cached" ? "live" : "cached",
-                })
-              }
-              className="h-9 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#525860] transition-colors duration-150 hover:bg-[#EAE6DD] hover:text-[#1A1D1F]"
-            >
-              Radar: <span className="font-mono-code text-[#1A1D1F]">{flags.demo_mode}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                toggleMode({
-                  agent_mode: flags.agent_mode === "llm" ? "deterministic" : "llm",
-                })
-              }
-              className="h-9 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#525860] transition-colors duration-150 hover:bg-[#EAE6DD] hover:text-[#1A1D1F]"
-            >
-              Agent: <span className="font-mono-code text-[#1A1D1F]">{flags.agent_mode}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={verifyChainNow}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#EAE6DD]"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  chainStatus?.valid ? "bg-[#166534]" : "bg-[#B42318]"
-                }`}
-              />
-              <span className="font-mono-code tabular">
-                Chain ({chainStatus?.total_entries ?? 0})
-              </span>
-            </button>
-
-            {user.role === "admin" && (
-              <button
-                type="button"
-                onClick={reseedAll}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:bg-[#EAE6DD]"
-              >
-                <RefreshCw className="h-3.5 w-3.5 text-[#525860]" strokeWidth={1.5} />
-                <span>Reseed</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1A1D1F]/12 px-3 text-xs font-medium text-[#525860] transition-colors duration-150 hover:bg-[#F0EDE6] hover:text-[#1A1D1F]"
-            >
-              <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Sign out</span>
-            </button>
-          </div>
-        </section>
-
-        {actionMsg && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#1A1D1F]/10 bg-white px-4 py-3 text-xs font-medium text-[#1A1D1F]">
-            <AlertCircle className="h-4 w-4 text-[#0F5C7A]" strokeWidth={1.5} />
-            <span>{actionMsg}</span>
-          </div>
-        )}
-
-        {/* Route Filter Tabs */}
-        <section className="flex flex-wrap items-center gap-1.5 border-b border-[#1A1D1F]/10 pb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={`h-9 rounded-lg px-3.5 text-xs font-medium transition-colors duration-150 ${
-              activeTab === "all"
-                ? "bg-[#1A1D1F] text-white"
-                : "bg-white border border-[#1A1D1F]/10 text-[#525860] hover:text-[#1A1D1F]"
-            }`}
-          >
-            All claims{" "}
-            <span className="font-mono-code tabular opacity-75">
-              ({queue?.total ?? 0})
-            </span>
-          </button>
-          {ROUTE_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors duration-150 ${
-                activeTab === t.key
-                  ? "bg-[#0F5C7A] text-white"
-                  : "bg-white border border-[#1A1D1F]/10 text-[#525860] hover:text-[#1A1D1F]"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  activeTab === t.key ? "bg-white" : t.dotColor
-                }`}
-              />
-              <span>{t.label}</span>
-              <span className="font-mono-code tabular opacity-75">
-                ({queue?.counts[t.key] ?? 0})
-              </span>
-            </button>
-          ))}
-        </section>
-
-        {/* Queue Table */}
-        <section className="overflow-hidden rounded-xl border border-[#1A1D1F]/10 bg-white">
-          {loadingQueue ? (
-            <div className="flex items-center justify-center gap-2 p-12 text-sm text-[#717780]">
-              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-              <span>Loading claims queue...</span>
-            </div>
-          ) : visibleClaims.length === 0 ? (
-            <div className="p-12 text-center text-sm text-[#717780]">
-              No claims in this route bucket
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#1A1D1F]/10 bg-[#F7F5F0] text-xs font-medium text-[#717780]">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Claim</th>
-                    <th className="px-4 py-3 font-medium">Farmer</th>
-                    <th className="px-4 py-3 font-medium">Plot and district</th>
-                    <th className="px-4 py-3 font-medium">Crop</th>
-                    <th className="px-4 py-3 text-right font-medium">Flooded</th>
-                    <th className="px-4 py-3 text-right font-medium">Fraud score</th>
-                    <th className="px-4 py-3 font-medium">Conflicts</th>
-                    <th className="px-4 py-3 font-medium">Route and state</th>
-                    <th className="px-4 py-3 text-right font-medium">Dossier</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#1A1D1F]/8">
-                  {visibleClaims.map((c) => {
-                    const tabMeta = ROUTE_TABS.find((t) => t.key === c.route);
-                    const scoreClass =
-                      (c.fraud_score ?? 0) >= 70
-                        ? "text-[#B42318]"
-                        : (c.fraud_score ?? 0) >= 30
-                          ? "text-[#9A5B13]"
-                          : "text-[#166534]";
-
-                    return (
-                      <tr
-                        key={c.id}
-                        className="h-12 transition-colors duration-100 hover:bg-[#F7F5F0]/70"
-                      >
-                        <td className="px-4 py-3 font-mono-code tabular font-medium text-[#1A1D1F]">
-                          {c.claim_code}
-                        </td>
-                        <td className="px-4 py-3 text-[#525860]">{c.farmer_masked}</td>
-                        <td className="px-4 py-3">
-                          <span className="font-mono-code font-medium text-[#1A1D1F]">
-                            {c.plot_code}
-                          </span>{" "}
-                          <span className="text-[#717780]">· {c.district}</span>
-                        </td>
-                        <td className="px-4 py-3 capitalize text-[#525860]">{c.crop}</td>
-                        <td className="px-4 py-3 text-right font-mono-code tabular font-medium text-[#0F5C7A]">
-                          {c.flooded_pct !== null ? `${c.flooded_pct.toFixed(1)}%` : "—"}
-                        </td>
-                        <td
-                          className={`px-4 py-3 text-right font-mono-code tabular font-medium ${scoreClass}`}
-                        >
-                          {c.fraud_score !== null ? `${c.fraud_score} / 100` : "—"}
-                        </td>
-                        <td className="px-4 py-3">
-                          {c.conflicts_count > 0 ? (
-                            <span className="font-mono-code tabular font-medium text-[#B42318]">
-                              {c.conflicts_count} conflict{c.conflicts_count > 1 ? "s" : ""}
-                            </span>
-                          ) : (
-                            <span className="text-[#717780]">None</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                tabMeta?.dotColor || "bg-[#717780]"
-                              }`}
-                            />
-                            <span className="font-medium text-[#1A1D1F]">{c.route}</span>
-                            <span className="font-mono-code text-[11px] text-[#717780]">
-                              {c.status}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Link
-                            href={`/adjuster/claims/${c.id}`}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1A1D1F]/12 bg-[#F7F5F0] px-3 text-xs font-medium text-[#1A1D1F] transition-colors duration-150 hover:border-[#0F5C7A] hover:bg-[#0F5C7A] hover:text-white"
-                          >
-                            <span>Open</span>
-                            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
+    <CorbelAdjusterDashboard
+      user={user}
+      queue={queue}
+      loadingQueue={loadingQueue}
+      flags={flags}
+      chainStatus={chainStatus}
+      actionMsg={actionMsg}
+      onToggleStopSwitch={toggleStopSwitch}
+      onToggleMode={toggleMode}
+      onVerifyChain={verifyChainNow}
+      onReseed={reseedAll}
+      onRefresh={loadWorkspace}
+      onLogout={logout}
+    />
   );
 }

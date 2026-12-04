@@ -210,13 +210,17 @@ export async function runClaimOrchestrator(
 
   const evidenceAllowed = STATE_TOOL_ALLOWLIST.EVIDENCE;
   while (evidenceDone.length < evidenceAllowed.length) {
-    const nextTool = await geminiChooseNextTool(
+    let nextTool = await geminiChooseNextTool(
       db,
       claimId,
       "EVIDENCE",
       evidenceAllowed,
       evidenceDone
     );
+    // Register dynamically supplied custom plot codes before photo_check computes plot GPS distance
+    if (!resolvedPlotId && !evidenceDone.includes("get_plot")) {
+      nextTool = "get_plot";
+    }
 
     if (nextTool === "get_plot") {
       const plotEnv = await runGuardedStep(

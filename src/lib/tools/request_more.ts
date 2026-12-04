@@ -1,4 +1,5 @@
 import { THRESHOLDS } from "@/config/thresholds";
+import { geminiGenerateIntakeReply } from "@/lib/ai/gemini";
 import { DbClient } from "@/lib/db/client";
 import { ToolEnvelope } from "@/lib/schemas/envelope";
 import {
@@ -29,15 +30,21 @@ export async function toolRequestMore(
         const claim = await db.get<{
           claim_code: string;
           requests_count: number;
-        }>("SELECT claim_code, requests_count FROM claims WHERE id = ?", [
-          input.claim_id,
-        ]);
+          plot_code_raw: string | null;
+          crop_declared: string | null;
+          loss_date: string | null;
+        }>(
+          "SELECT claim_code, requests_count, plot_code_raw, crop_declared, loss_date FROM claims WHERE id = ?",
+          [input.claim_id]
+        );
 
         if (!claim) {
           throw new Error(`Claim ${input.claim_id} not found.`);
         }
 
-        const nextCount = claim.requests_count + 1;
+        const nextCount = input.made_progress
+          ? claim.requests_count
+          : claim.requests_count + 1;
         const shouldPark =
           nextCount > THRESHOLDS.orchestrator.max_request_more_attempts;
 
@@ -81,13 +88,36 @@ export async function toolRequestMore(
           };
         }
 
-        const tplId = missingSlotToTemplateId(firstSlot);
-        const rendered = renderTemplate(tplId, { code: claim.claim_code });
+        const recentRows = await db.all<{ direction: string; content: string }>(
+          "SELECT direction, content FROM messages WHERE claim_id = ? ORDER BY created_at DESC LIMIT 6",
+          [input.claim_id]
+        );
+        const recentMessages = [...recentRows].reverse();
+
+        const generated = await geminiGenerateIntakeReply(db, input.claim_id, {
+          claimCode: claim.claim_code,
+          latestUserMessage: input.latest_user_message || "",
+          extracted: {
+            plot_code: claim.plot_code_raw,
+            crop: claim.crop_declared,
+            loss_date: claim.loss_date,
+          },
+          missing: input.missing,
+          recentMessages,
+          injectionDetected: input.injection_detected,
+          hadAudio: input.had_audio,
+          audioTranscriptFailed: input.audio_transcript_failed,
+          validationNotes: input.validation_notes,
+        });
+
+        const templateId = generated.model_generated
+          ? "AI-INTAKE"
+          : missingSlotToTemplateId(firstSlot);
 
         await db.run(
           `INSERT INTO messages (id, claim_id, direction, channel, template_id, content, content_en, audio_ref, created_at)
            VALUES (?, ?, 'outbound', 'chat', ?, ?, ?, NULL, ?)`,
-          [msgId, input.claim_id, rendered.template_id, rendered.ur, rendered.en, now]
+          [msgId, input.claim_id, templateId, generated.ur, generated.en, now]
         );
 
         await db.run(
@@ -97,7 +127,7 @@ export async function toolRequestMore(
 
         const data: RequestMoreOutput = {
           message_id: msgId,
-          template_id: rendered.template_id,
+          template_id: templateId,
           slot_values: { slot: firstSlot, attempt: String(nextCount) },
           parked: false,
         };

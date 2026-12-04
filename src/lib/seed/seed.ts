@@ -39,6 +39,24 @@ async function clearOperationalTables(db: DbClient): Promise<void> {
   await db.run("DELETE FROM adjusters");
 }
 
+async function ensureStaffAccounts(db: DbClient): Promise<void> {
+  const adjPass = await hashPassword("adjuster123");
+  const seniorPass = await hashPassword("senior123");
+  const admPass = await hashPassword("admin123");
+  await db.run(
+    "INSERT OR IGNORE INTO adjusters (id, name, role, email, password_hash) VALUES (?, ?, ?, ?, ?)",
+    ["adj-001", "Amina Tariq", "adjuster", "adjuster@floodclaim.pk", adjPass]
+  );
+  await db.run(
+    "INSERT OR IGNORE INTO adjusters (id, name, role, email, password_hash) VALUES (?, ?, ?, ?, ?)",
+    ["adj-002", "Tariq Mehmood", "adjuster", "senior.adjuster@floodclaim.pk", seniorPass]
+  );
+  await db.run(
+    "INSERT OR IGNORE INTO adjusters (id, name, role, email, password_hash) VALUES (?, ?, ?, ?, ?)",
+    ["adm-001", "Usman Majeed", "admin", "admin@floodclaim.pk", admPass]
+  );
+}
+
 export async function seedDatabase(
   db: DbClient,
   options?: { force?: boolean }
@@ -47,6 +65,11 @@ export async function seedDatabase(
     "SELECT COUNT(*) as count FROM claims"
   );
   if ((existingClaim?.count ?? 0) >= 11 && !options?.force) {
+    // Keep existing active seeded policies open across 2022-2026 and ensure all 3 staff accounts exist
+    await db.run(
+      "UPDATE policies SET start_date = '2022-01-01', end_date = '2026-12-31' WHERE status = 'active' AND start_date = '2025-05-01' AND end_date = '2025-11-30'"
+    );
+    await ensureStaffAccounts(db);
     const existingScenarios = await db.all<{
       claim_code: string;
       route: string | null;
@@ -79,17 +102,8 @@ export async function seedDatabase(
     process.env.REQUIRE_CROP_CONFIRMED || "true"
   );
 
-  // 2. Seed Adjuster and Admin accounts
-  const adjPass = await hashPassword("adjuster123");
-  const admPass = await hashPassword("admin123");
-  await db.run(
-    "INSERT OR IGNORE INTO adjusters (id, name, role, email, password_hash) VALUES (?, ?, ?, ?, ?)",
-    ["adj-001", "Amina Tariq", "adjuster", "adjuster@floodclaim.pk", adjPass]
-  );
-  await db.run(
-    "INSERT OR IGNORE INTO adjusters (id, name, role, email, password_hash) VALUES (?, ?, ?, ?, ?)",
-    ["adm-001", "Usman Majeed", "admin", "admin@floodclaim.pk", admPass]
-  );
+  // 2. Seed Adjuster and Admin accounts (3 ready-made provisioned accounts)
+  await ensureStaffAccounts(db);
 
   // 3. Seed 50 Punjab farmers, plots, policies, and flood_cache
   const dataset = generatePunjabDataset();

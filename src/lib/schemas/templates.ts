@@ -7,6 +7,7 @@ export type TemplateId =
   | "T-ECHO"
   | "T-REQ-PLOT"
   | "T-REQ-DATE"
+  | "T-REQ-CROP"
   | "T-REQ-PHOTO"
   | "T-REQ-LOCATION"
   | "T-REQ-DOC"
@@ -40,6 +41,11 @@ export const MESSAGE_TEMPLATES: Record<TemplateId, BilingualTemplate> = {
     id: "T-REQ-DATE",
     ur: "سیلاب نے آپ کی فصل کو کس تاریخ کو نقصان پہنچایا؟",
     en: "On what date did the flood damage your crop?",
+  },
+  "T-REQ-CROP": {
+    id: "T-REQ-CROP",
+    ur: "براہِ کرم بتائیں کہ کون سی فصل کو نقصان پہنچا (مثلاً چاول، کپاس، گنا یا مکئی)؟",
+    en: "Please tell us which crop was damaged (for example rice, cotton, sugarcane, or maize).",
   },
   "T-REQ-PHOTO": {
     id: "T-REQ-PHOTO",
@@ -119,6 +125,8 @@ export function missingSlotToTemplateId(slot: string): TemplateId {
       return "T-REQ-PLOT";
     case "loss_date":
       return "T-REQ-DATE";
+    case "crop":
+      return "T-REQ-CROP";
     case "location":
       return "T-REQ-LOCATION";
     case "photo_doc":
@@ -143,6 +151,25 @@ export function missingSlotToUrduLabel(slot: string): string {
       return "کھیت کی لوکیشن";
     case "photo_doc":
       return "لوکیشن والی تصویر";
+    default:
+      return slot;
+  }
+}
+
+export function missingSlotToEnglishLabel(slot: string): string {
+  switch (slot) {
+    case "plot_code":
+      return "plot number";
+    case "loss_date":
+      return "loss date";
+    case "crop":
+      return "crop";
+    case "photo":
+      return "field photo";
+    case "location":
+      return "field location";
+    case "photo_doc":
+      return "photo with location";
     default:
       return slot;
   }

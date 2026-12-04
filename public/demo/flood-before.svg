@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="skyWash" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4d8b55" />
+      <stop offset="50%" stop-color="#3f7c48" />
+      <stop offset="100%" stop-color="#356d3e" />
+    </linearGradient>
+    <pattern id="cropRowsA" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+      <line x1="0" y1="0" x2="0" y2="14" stroke="#2d5f34" stroke-width="4" stroke-opacity="0.35" />
+    </pattern>
+    <pattern id="cropRowsB" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-76)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#5ca35d" stroke-width="3.5" stroke-opacity="0.32" />
+    </pattern>
+    <linearGradient id="canalGrad" x1="0" y1="160" x2="1200" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2980b9" />
+      <stop offset="50%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#1d6fa5" />
+    </linearGradient>
+    <radialGradient id="sunGlint" cx="0.28" cy="0.22" r="0.65">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#fef9c3" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Base Rural Landscape -->
+  <rect width="1200" height="675" fill="url(#skyWash)" />
+
+  <!-- Adjacent Healthy Farm Plots -->
+  <polygon points="0,0 410,0 375,205 0,175" fill="#4f9354" />
+  <polygon points="0,0 410,0 375,205 0,175" fill="url(#cropRowsA)" />
+
+  <polygon points="424,0 855,0 825,215 390,205" fill="#60a85b" />
+  <polygon points="424,0 855,0 825,215 390,205" fill="url(#cropRowsB)" />
+
+  <polygon points="870,0 1200,0 1200,245 840,216" fill="#47854d" />
+  <polygon points="870,0 1200,0 1200,245 840,216" fill="url(#cropRowsA)" />
+
+  <!-- Central Insured Farm Plot MZ-101 -->
+  <polygon points="335,235 845,250 810,545 275,520" fill="#5eb258" />
+  <polygon points="335,235 845,250 810,545 275,520" fill="url(#cropRowsA)" />
+  <!-- Internal paddy sub-checks inside MZ-101 -->
+  <polygon points="348,250 585,258 568,388 320,378" fill="#67be61" fill-opacity="0.65" />
+  <polygon points="598,259 828,266 812,398 581,389" fill="#52a44e" fill-opacity="0.6" />
+  <polygon points="316,392 565,402 547,522 292,510" fill="#4d9b49" fill-opacity="0.65" />
+  <polygon points="578,402 810,411 794,532 560,523" fill="#69c162" fill-opacity="0.55" />
+
+  <!-- Outer Left & Right & Bottom Healthy Fields -->
+  <polygon points="0,192 320,235 262,520 0,498" fill="#45824a" />
+  <polygon points="0,192 320,235 262,520 0,498" fill="url(#cropRowsB)" />
+
+  <polygon points="860,252 1200,266 1200,560 825,545" fill="#569b53" />
+  <polygon points="860,252 1200,266 1200,560 825,545" fill="url(#cropRowsB)" />
+
+  <polygon points="0,514 268,536 250,675 0,675" fill="#53964f" />
+  <polygon points="282,537 805,560 792,675 264,675" fill="#407845" />
+  <polygon points="282,537 805,560 792,675 264,675" fill="url(#cropRowsA)" />
+  <polygon points="820,561 1200,578 1200,675 806,675" fill="#4f8f4e" />
+
+  <!-- Earthen Bunds & Farm Tracks -->
+  <path d="M0,184 Q420,224 1200,254" stroke="#b99c72" stroke-width="11" stroke-linecap="round" />
+  <path d="M417,0 L382,216 L262,675" stroke="#bfa47b" stroke-width="10" stroke-linecap="round" />
+  <path d="M862,0 L832,235 L796,675" stroke="#b99c72" stroke-width="10" stroke-linecap="round" />
+  <path d="M0,506 Q560,545 1200,570" stroke="#c5ab84" stroke-width="12" stroke-linecap="round" />
+
+  <!-- Internal Bund Crosses inside Plot MZ-101 -->
+  <path d="M326,385 L822,404" stroke="#a68a60" stroke-width="6" />
+  <path d="M592,248 L554,536" stroke="#a68a60" stroke-width="6" />
+
+  <!-- Irrigation Canal (Calm, Contained) -->
+  <path d="M-20,115 C280,145 780,175 1220,212" stroke="#1e5f8a" stroke-width="20" />
+  <path d="M-20,115 C280,145 780,175 1220,212" stroke="url(#canalGrad)" stroke-width="13" />
+
+  <!-- Tree Canopy Clusters Along Tracks -->
+  <g fill="#23542a" fill-opacity="0.9">
+    <circle cx="290" cy="215" r="14" />
+    <circle cx="315" cy="222" r="11" />
+    <circle cx="845" cy="242" r="15" />
+    <circle cx="868" cy="250" r="12" />
+    <circle cx="240" cy="518" r="16" />
+    <circle cx="268" cy="532" r="12" />
+    <circle cx="775" cy="552" r="14" />
+    <circle cx="145" cy="182" r="13" />
+    <circle cx="1010" cy="244" r="15" />
+    <circle cx="1040" cy="252" r="11" />
+  </g>
+  <g fill="#34703c" fill-opacity="0.85">
+    <circle cx="287" cy="212" r="9" />
+    <circle cx="842" cy="239" r="10" />
+    <circle cx="237" cy="515" r="11" />
+    <circle cx="1008" cy="241" r="10" />
+  </g>
+
+  <!-- Small Farm Homestead & Grain Shed -->
+  <g transform="translate(888, 495)">
+    <rect x="0" y="0" width="44" height="28" rx="3" fill="#e2d5be" stroke="#8b7355" stroke-width="2" />
+    <rect x="6" y="34" width="24" height="16" rx="2" fill="#d4c3a3" stroke="#8b7355" stroke-width="1.5" />
+  </g>
+
+  <!-- Insured Parcel MZ-101 Crisp Amber Boundary -->
+  <polygon
+    points="335,235 845,250 810,545 275,520"
+    fill="none"
+    stroke="#fbbf24"
+    stroke-width="4"
+    stroke-dasharray="10 6"
+  />
+
+  <!-- Soft Sunlight Atmosphere -->
+  <rect width="1200" height="675" fill="url(#sunGlint)" />
+</svg>

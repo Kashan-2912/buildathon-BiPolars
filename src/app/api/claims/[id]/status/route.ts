@@ -33,18 +33,40 @@ export async function GET(
     return apiError(404, "CLAIM_NOT_FOUND", `Claim ${id} not found.`);
   }
 
-  const latestDecision = await db.get<{
+  const finalDecisionRow = await db.get<{
     decision: string;
     reason: string;
-    adjuster_name: string;
+    adjuster_name: string | null;
   }>(
     `SELECT d.decision, d.reason, a.name as adjuster_name
      FROM decisions d
-     JOIN adjusters a ON a.id = d.adjuster_id
-     WHERE d.claim_id = ? AND d.decision IN ('approve', 'reject', 'send_surveyor')
+     LEFT JOIN adjusters a ON a.id = d.adjuster_id
+     WHERE d.claim_id = ? AND d.decision IN ('approve', 'reject')
      ORDER BY d.created_at DESC LIMIT 1`,
     [id]
   );
+
+  const latestDecision = finalDecisionRow
+    ? {
+        decision: finalDecisionRow.decision,
+        reason: finalDecisionRow.reason,
+        adjuster_name: finalDecisionRow.adjuster_name ?? "Adjuster",
+      }
+    : await db.get<{
+        decision: string;
+        reason: string;
+        adjuster_name: string;
+      }>(
+        `SELECT d.decision, d.reason, a.name as adjuster_name
+         FROM decisions d
+         JOIN adjusters a ON a.id = d.adjuster_id
+         WHERE d.claim_id = ? AND d.decision IN ('approve', 'reject', 'send_surveyor')
+         ORDER BY d.created_at DESC LIMIT 1`,
+        [id]
+      );
+
+  const finalDecision = finalDecisionRow?.decision ?? null;
+  const normalizedStatus = finalDecision ? "CLOSED" : claim.status;
 
   const messages = await db.all<{
     id: string;
@@ -60,7 +82,7 @@ export async function GET(
 
   const missingSlots = JSON.parse(claim.missing_slots_json || "[]") as string[];
   const statusBanner = renderStatusFromDbState({
-    status: claim.status,
+    status: normalizedStatus,
     claim_code: claim.claim_code,
     route: claim.route,
     missing_slots: missingSlots,
@@ -70,7 +92,8 @@ export async function GET(
   return Response.json({
     claim_id: claim.id,
     claim_code: claim.claim_code,
-    status: claim.status,
+    status: normalizedStatus,
+    final_decision: finalDecision,
     route: claim.route,
     extracted: {
       plot_code: claim.plot_code_raw,

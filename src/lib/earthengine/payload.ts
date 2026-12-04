@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidCalendarDate } from "@/lib/validation/validators";
 
 const RingSchema = z.array(z.tuple([z.number(), z.number()])).min(4);
 const PolygonCoordsSchema = z.array(RingSchema).min(1);
@@ -6,7 +7,10 @@ const PolygonCoordsSchema = z.array(RingSchema).min(1);
 export const EarthEngineAllowListedPayloadSchema = z
   .object({
     polygon_coordinates: PolygonCoordsSchema,
-    loss_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "ISO date YYYY-MM-DD required"),
+    loss_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "ISO date YYYY-MM-DD required")
+      .refine(isValidCalendarDate, "Valid ISO calendar date YYYY-MM-DD required"),
   })
   .strict();
 

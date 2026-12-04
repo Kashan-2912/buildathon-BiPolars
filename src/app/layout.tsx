@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
 import {
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
+  Urbanist,
   IBM_Plex_Sans_Arabic,
+  JetBrains_Mono,
 } from "next/font/google";
+import { CorbelThemeProvider } from "@/components/CorbelThemeProvider";
 import "./globals.css";
 
-const ibmPlexSans = IBM_Plex_Sans({
+const urbanist = Urbanist({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
 });
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-urdu",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
 });
 
@@ -38,10 +39,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${ibmPlexSans.variable} ${ibmPlexArabic.variable} ${ibmPlexMono.variable}`}
+      className={`${urbanist.variable} ${ibmPlexArabic.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen antialiased bg-[#F7F5F0] text-[#1A1D1F]">
-        {children}
+      <body className="min-h-screen antialiased">
+        <CorbelThemeProvider>{children}</CorbelThemeProvider>
       </body>
     </html>
   );
